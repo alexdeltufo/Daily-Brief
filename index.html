@@ -276,7 +276,14 @@
   .wt-status.s-progress { background: #E4ECF0; color: #4A6B7C; }
   .wt-status.s-waiting { background: #F3E9D8; color: #A0742F; }
   .wt-status.s-review { background: #ECE6F0; color: #7A6A8F; }
-  @media (max-width: 600px) { .wt-client-col { flex-basis: 92px; } }
+  /* Mobile: pill + status on top line, task name full-width underneath */
+  @media (max-width: 600px) {
+    .wt-row { display: grid; grid-template-columns: 14px auto minmax(0,1fr); column-gap: 10px; row-gap: 5px; align-items: center; }
+    .wt-box { grid-column: 1; grid-row: 1; margin-top: 0; }
+    .wt-client-col { grid-column: 2; grid-row: 1; width: auto; max-width: 140px; margin-top: 0; }
+    .wt-right { grid-column: 3; grid-row: 1; max-width: none; flex-wrap: wrap; justify-content: flex-end; row-gap: 4px; }
+    .wt-main { grid-column: 2 / 4; grid-row: 2; }
+  }
   .wt-link { font-size: 11px; color: var(--ac); text-decoration: none; white-space: nowrap; }
   .wt-link:hover { text-decoration: underline; }
   .wt-edit { padding: .65rem 1.5rem; border-bottom: 0.5px solid var(--ru); background: var(--al); display: flex; flex-direction: column; gap: 6px; }
@@ -930,21 +937,16 @@ const ROUTINES={
 // ── MTEL study plan (from the MTEL Study Schedule doc). Week = Sunday it starts.
 // Edit test names/dates here if you rebook.
 const MTEL_PLAN=[
-  {wk:'2026-11-08', main:'Comm & Literacy', head:'GC Math', note:'Baseline practice test'},
-  {wk:'2026-11-15', main:'Comm & Literacy', head:'GC Math', note:'Full practice test Mon–Tue · TEST Sat Nov 21'},
-  {wk:'2026-11-22', main:'GC Multi-Subject', head:'GC Math', note:'Baseline practice test'},
-  {wk:'2026-11-29', main:'GC Multi-Subject', head:'GC Math'},
-  {wk:'2026-12-06', main:'GC Multi-Subject', head:'Foundations of Reading'},
-  {wk:'2026-12-13', main:'GC Multi-Subject', note:'Full practice test Mon–Tue · TEST Fri Dec 18'},
-  {wk:'2026-12-20', main:'GC Math', head:'Foundations of Reading', note:'Baseline practice test'},
-  {wk:'2026-12-27', main:'GC Math', head:'Foundations of Reading'},
-  {wk:'2027-01-03', main:'GC Math', head:'Foundations of Reading', note:'Half practice test'},
-  {wk:'2027-01-10', main:'GC Math', head:'Foundations of Reading'},
-  {wk:'2027-01-17', main:'GC Math', note:'Full practice test Mon–Tue · TEST Fri Jan 22'},
-  {wk:'2027-01-24', main:'Foundations of Reading', note:'Baseline practice test'},
-  {wk:'2027-01-31', main:'Foundations of Reading'},
-  {wk:'2027-02-07', main:'Foundations of Reading', note:'Half practice test'},
-  {wk:'2027-02-14', main:'Foundations of Reading', note:'Full practice test Mon–Tue · TEST Fri Feb 19'},
+  {wk:'2026-11-29', main:'GC History/ELA (178)', head:'Comm & Literacy (301)'},
+  {wk:'2026-12-06', main:'GC History/ELA (178)', head:'Comm & Literacy (301)'},
+  {wk:'2026-12-13', main:'GC History/ELA (178) + Comm & Literacy (301)', note:'Full practice tests Mon–Tue · TEST Thu Dec 17'},
+  {wk:'2026-12-20', main:'GC Math/Science (278)', head:'Foundations of Reading (190)', note:'Baseline practice tests'},
+  {wk:'2026-12-27', main:'GC Math/Science (278)', head:'Foundations of Reading (190)'},
+  {wk:'2027-01-03', main:'GC Math/Science (278)', head:'Foundations of Reading (190)', note:'Half practice tests'},
+  {wk:'2027-01-10', main:'GC Math/Science (278)', head:'Foundations of Reading (190)'},
+  {wk:'2027-01-17', main:'GC Math/Science (278)', head:'Foundations of Reading (190)'},
+  {wk:'2027-01-24', main:'GC Math/Science (278)', head:'Foundations of Reading (190)'},
+  {wk:'2027-01-31', main:'GC Math/Science (278) + Foundations of Reading (190)', note:'Full practice tests Sun–Mon · TEST Thu Feb 4'},
 ];
 // Next upcoming test across the whole plan, with a countdown
 function mtelNextTest(){
@@ -965,7 +967,7 @@ function mtelModalHtml(w,nt){
   const strip=n=>(n||'').replace(/\s*·?\s*TEST .+$/,'');
   let h='<div class="mtel-modal" role="dialog" aria-label="MTEL study plan"><div class="mtel-head"><span class="mtel-title">📚 MTEL Study</span><button class="mtel-x" onclick="closeMtel()" aria-label="Close">×</button></div>';
   if(nt)h+=`<div class="mtel-count">${esc(nt.label)}</div>`;
-  h+='<div class="mtel-label">This week</div>'+row('Focus',w.main)+row('Head start',w.head)+row('Also',strip(w.note));
+  h+='<div class="mtel-label">This week</div>'+row('Focus',w.main)+row('Also',w.head)+row('Plus',strip(w.note));
   h+='<div class="mtel-label">Full schedule</div>'+MTEL_PLAN.map(x=>{
     const d=new Date(x.wk+'T00:00');
     const cls=x.wk===w.wk?'now':(x.wk<w.wk?'past':'');
