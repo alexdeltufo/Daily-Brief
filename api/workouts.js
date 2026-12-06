@@ -8,9 +8,10 @@
 // but the done flags reset.
 
 const KEY = 'dailybrief_workouts';
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']; // weeks start Sunday
 const DEFAULT_PROGRAM = ['Upper Lift', 'Lower Lift', 'Long Run', 'Yoga', 'Zone 2'];
 
+// Sunday the current week started, in America/New_York, as YYYY-MM-DD
 function currentWeek() {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'America/New_York',
@@ -19,7 +20,7 @@ function currentWeek() {
   const get = t => parts.find(p => p.type === t).value;
   const wd = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(get('weekday'));
   const d = new Date(`${get('year')}-${get('month')}-${get('day')}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() - ((wd + 6) % 7));
+  d.setUTCDate(d.getUTCDate() - wd);
   return d.toISOString().slice(0, 10);
 }
 
@@ -45,7 +46,8 @@ function normalize(obj, week) {
     // The UI surfaces those as "(removed)" so they stay visible and fixable —
     // silently blanking them was making assignments disappear.
     days: DAYS.map((day, i) => {
-      const row = incoming[i] || {};
+      // Match by day name so older Mon-first data lands on the right day
+      const row = incoming.find(r => r && r.day === day) || incoming[i] || {};
       const w = typeof row.w === 'string' ? row.w.trim().slice(0, 32) : '';
       return { day, w, done: w && w !== 'Rest' ? !!row.done : false };
     })
@@ -109,7 +111,7 @@ export default async function handler(req, res) {
   if (req.method === 'GET') {
     if (req.query && req.query.selftest) {
       const probe = normalize(
-        { program: ['SELFTEST ' + Date.now()], days: [{ day: 'Mon', w: '', done: false }] },
+        { program: ['SELFTEST ' + Date.now()], days: [{ day: 'Sun', w: '', done: false }] },
         week
       );
       const wrote = await kvSet(url, token, probe);
