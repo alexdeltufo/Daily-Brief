@@ -158,6 +158,17 @@
   .rec-input { flex: 1; min-width: 0; font-size: 11px; font-family: 'Figtree', sans-serif; color: var(--ink); background: var(--p); border: 0.5px solid var(--ru); border-radius: 6px; padding: 4px 8px; outline: none; }
   .rec-act { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; background: none; border: none; cursor: pointer; font-family: 'Figtree', sans-serif; color: var(--ac); text-decoration: none; padding: 0; white-space: nowrap; }
   .rec-x { color: var(--if); font-size: 13px; letter-spacing: 0; }
+  /* ── RECIPES (history + library) ── */
+  #fm-panel .tt-bar { flex-wrap: wrap; }
+  .rl-head { display: flex; align-items: center; gap: 6px; background: var(--pd); border-top: 0.5px solid var(--ru); border-bottom: 0.5px solid var(--ru); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--im); }
+  .rl-search { flex: 1; min-width: 0; font-family: 'Figtree', sans-serif; font-size: 11px; color: var(--ink); background: var(--p); border: 0.5px solid var(--ru); border-radius: 6px; padding: 3px 7px; outline: none; text-transform: none; letter-spacing: 0; }
+  .rl-row { display: flex; align-items: center; gap: 6px; border-bottom: 0.5px solid var(--ru); }
+  .rl-row:last-child { border-bottom: none; }
+  .rl-name { flex: 1; min-width: 0; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rl-name a { color: var(--ink); text-decoration: none; border-bottom: 0.5px solid var(--ac); }
+  .rl-count { font-size: 9px; color: var(--if); flex-shrink: 0; font-variant-numeric: tabular-nums; }
+  .rl-add { font-size: 9px; letter-spacing: .06em; text-transform: uppercase; font-family: 'Figtree', sans-serif; color: var(--ac); background: none; border: 0.5px solid var(--ru); border-radius: 20px; padding: 1px 4px; cursor: pointer; outline: none; flex-shrink: 0; max-width: 58px; }
+  .rl-empty { color: var(--if); font-style: italic; }
   /* ── WORKOUTS ── */
   .wk-row { display: flex; align-items: center; gap: 8px; border-bottom: 0.5px solid var(--ru); }
   .wk-row:last-child { border-bottom: none; }
@@ -649,7 +660,7 @@ function renderMeals(){
       const on=!!m.cook;
       return `<div class="meal-row${i===t?' today':''}" style="padding:${mob?'.5rem 1.5rem':'.4rem .75rem'}">
         <span class="meal-day">${m.day}</span>
-        <input class="meal-input" style="font-size:${mob?'11px':'10px'}" value="${esc(m.meal)}" placeholder="add a meal" oninput="setMeal(${i},this.value)" onfocus="recShow(this)" onblur="flushMeals();recMaybeHide(this)" onkeydown="if(event.key==='Enter')this.blur()">
+        <input class="meal-input" list="recipe-names" style="font-size:${mob?'11px':'10px'}" value="${esc(m.meal)}" placeholder="add a meal" oninput="setMeal(${i},this.value)" onfocus="recShow(this)" onblur="flushMeals();recMaybeHide(this)" onkeydown="if(event.key==='Enter')this.blur()">
         ${m.url?`<a class="rec-btn has" href="${esc(m.url)}" target="_blank" rel="noopener" title="Open recipe"><svg viewBox="0 0 24 24"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg></a>`:''}
         <span class="cook-tag" onclick="cycleCook(${i})" title="Tap to change who's cooking" style="background:${on?ck.color+'22':'transparent'};color:${on?ck.color:'var(--if)'};border:0.5px solid ${on?'transparent':'var(--ru)'}">${ck.label}</span>
       </div><div class="rec-edit" style="display:none;padding:${mob?'.4rem 1.5rem .6rem':'.3rem .75rem .5rem'}">
@@ -668,6 +679,7 @@ function renderMeals(){
     const el=document.getElementById(id);
     if(el)el.innerHTML=summary||'<span style="color:var(--if)">nothing assigned yet</span>';
   });
+  renderRecipes();
 }
 // Debounced: saves while typing, so nothing is lost if you refresh without blurring.
 // Deliberately does NOT re-render — that would destroy the input you're typing in.
@@ -677,7 +689,20 @@ function setMeal(i,val){
   clearTimeout(mealSaveTimer);
   mealSaveTimer=setTimeout(saveMeals,400);
 }
-function flushMeals(){clearTimeout(mealSaveTimer);saveMeals();}
+function flushMeals(){
+  clearTimeout(mealSaveTimer);
+  // Typed a meal you've made before? Bring its recipe link along.
+  let filled=false;
+  MEALS.forEach(m=>{
+    const n=(m.meal||'').trim().toLowerCase();
+    if(!n||m.url)return;
+    const hit=recipeLibrary().find(x=>x.name.toLowerCase()===n&&x.url);
+    if(hit){m.url=hit.url;filled=true;}
+  });
+  saveMeals();
+  if(filled)setTimeout(()=>{const a=document.activeElement;if(!(a&&a.classList&&a.classList.contains('rec-input'))){renderMeals();buildRoutine();}},0);
+  else renderRecipes();
+}
 window.addEventListener('beforeunload',()=>{
   if(mealSaveTimer){
     clearTimeout(mealSaveTimer);
@@ -720,6 +745,71 @@ function clearMeals(){
   MEALS=blankMeals();
   renderMeals();
   saveMeals();
+}
+// ── RECIPES: searchable list of every meal you've planned ──
+// History lives server-side (/api/meals?history=1). The "library" is built
+// from it, so any meal you've typed becomes a reusable recipe automatically.
+let MEAL_HIST=[], recQuery='', REC_LIB=[];
+async function loadMealHistory(){
+  try{
+    const r=await fetch('/api/meals?history=1');
+    const d=await r.json();
+    if(d&&Array.isArray(d.weeks))MEAL_HIST=d.weeks;
+  }catch(e){}
+  renderRecipes();
+}
+// History with this week swapped for what's live on screen right now
+function recWeeks(){
+  const cur=weekKey();
+  const list=MEAL_HIST.filter(w=>w.week!==cur);
+  if(MEALS.some(m=>m.meal&&m.meal.trim()))list.push({week:cur,meals:MEALS});
+  return list.sort((a,b)=>a.week<b.week?1:-1);
+}
+function recipeLibrary(){
+  const map=new Map();
+  recWeeks().slice().reverse().forEach(w=>(w.meals||[]).forEach(m=>{ // oldest → newest, so newest link wins
+    const name=(m.meal||'').trim(); if(!name)return;
+    const k=name.toLowerCase();
+    const e=map.get(k)||{name,url:'',count:0,last:''};
+    e.name=name; if(m.url)e.url=m.url; e.count++; e.last=w.week;
+    map.set(k,e);
+  }));
+  return [...map.values()].sort((a,b)=>a.name.localeCompare(b.name));
+}
+function recSearch(v){
+  recQuery=v||'';
+  ['rec-search','rec-search-mobile'].forEach(id=>{const el=document.getElementById(id);if(el&&el.value!==recQuery)el.value=recQuery;});
+  renderRecipeLib();
+}
+// Drop a saved recipe onto a day of this week
+function recUse(li,dayIdx){
+  const r=REC_LIB[li]; dayIdx=parseInt(dayIdx,10);
+  if(!r||isNaN(dayIdx))return;
+  const m=MEALS[dayIdx];
+  if(m.meal&&m.meal.trim()&&m.meal.trim().toLowerCase()!==r.name.toLowerCase()
+     &&!confirm('Replace "'+m.meal+'" on '+m.day+' with "'+r.name+'"?')){renderRecipeLib();return;}
+  m.meal=r.name; m.url=r.url||'';
+  renderMeals();buildRoutine();saveMeals();
+}
+function renderRecipes(){renderRecipeLib();}
+function renderRecipeLib(){
+  REC_LIB=recipeLibrary();
+  // Autocomplete for the meal inputs
+  const dl=document.getElementById('recipe-names');
+  if(dl)dl.innerHTML=REC_LIB.map(r=>`<option value="${esc(r.name)}">`).join('');
+  const q=recQuery.trim().toLowerCase();
+  const shown=REC_LIB.map((r,i)=>({r,i})).filter(({r})=>!q||r.name.toLowerCase().includes(q));
+  [['rec-lib',false],['rec-lib-mobile',true]].forEach(([cid,mob])=>{
+    const c=document.getElementById(cid); if(!c)return;
+    const pad=mob?'.5rem 1.5rem':'.4rem .75rem', fs=mob?'11px':'10px';
+    if(!shown.length){c.innerHTML=`<div class="rl-row" style="padding:${pad};font-size:${fs}"><span class="rl-empty">${q?'No matches':'Meals you plan get saved here'}</span></div>`;return;}
+    const opts='<option value="">+ Add</option>'+MEAL_DAYS.map((d,i)=>`<option value="${i}">${d}</option>`).join('');
+    c.innerHTML=shown.map(({r,i})=>`<div class="rl-row" style="padding:${pad};font-size:${fs}">
+        <span class="rl-name" title="${esc(r.name)}">${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.name)}</a>`:esc(r.name)}</span>
+        ${r.count>1?`<span class="rl-count">${r.count}×</span>`:''}
+        <select class="rl-add" onchange="recUse(${i},this.value)" title="Add to a day this week">${opts}</select>
+      </div>`).join('');
+  });
 }
 // ── FOOD + MOVEMENT tabs (meals / workouts share one panel)
 function setFmTab(t){
@@ -1782,7 +1872,7 @@ try{wtSetAddOpen(localStorage.getItem('db_wt_add_open')==='1',false);}catch(e){}
 initQTSortable();
 try{switchTaskTab(localStorage.getItem('db_task_tab')==='personal'?'personal':'work');}catch(e){}
 loadShopLists();
-loadMeals();
+loadMeals().then(loadMealHistory);
 loadWorkouts();
 loadWeekly();
 // panel markup sits below this script, so wait for the page
@@ -1828,6 +1918,8 @@ try{setRoutineView(localStorage.getItem('db_routine_view')||'day');}catch(e){}
       <div class="fm-pane" data-fm="meals">
         <div id="meals-list"></div>
         <div style="padding:.4rem .75rem;border-top:0.5px solid var(--ru);background:var(--pd);font-size:10px;letter-spacing:.05em;text-transform:uppercase" id="meals-summary"></div>
+        <div class="rl-head" style="padding:.4rem .75rem;border-top:none"><input class="rl-search" id="rec-search" placeholder="Search recipes..." oninput="recSearch(this.value)"></div>
+        <div id="rec-lib" style="max-height:200px;overflow-y:auto"></div>
       </div>
       <div class="fm-pane" data-fm="move">
         <div id="wk-prog" style="display:none;background:var(--pd);border-bottom:0.5px solid var(--ru)"></div>
@@ -1873,6 +1965,8 @@ try{setRoutineView(localStorage.getItem('db_routine_view')||'day');}catch(e){}
         <span style="font-size:10px;letter-spacing:.05em;text-transform:uppercase" id="meals-summary-mobile"></span>
         <button onclick="clearMeals()" style="font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--if);background:none;border:none;cursor:pointer;font-family:'Figtree',sans-serif">Clear</button>
       </div>
+      <div class="rl-head" style="padding:.5rem 1.5rem;border-top:none"><input class="rl-search" id="rec-search-mobile" placeholder="Search recipes..." oninput="recSearch(this.value)" style="font-size:12px"></div>
+      <div id="rec-lib-mobile" style="max-height:280px;overflow-y:auto"></div>
     </div>
     <div class="fm-pane" data-fm="move">
       <div id="wk-prog-mobile" style="display:none;background:var(--pd);border-bottom:0.5px solid var(--ru)"></div>
@@ -1884,6 +1978,7 @@ try{setRoutineView(localStorage.getItem('db_routine_view')||'day');}catch(e){}
     </div>
   </div>
 </div>
+<datalist id="recipe-names"></datalist>
 <script src="/income.js"></script>
 </body>
 </html>
