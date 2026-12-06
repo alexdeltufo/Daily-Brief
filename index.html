@@ -176,6 +176,8 @@
   .rec-collapsed .rl-toggle .chev { transform: rotate(-90deg); }
   .rec-collapsed .rl-search, .rec-collapsed .rl-list { display: none; }
   .rl-empty { color: var(--if); font-style: italic; }
+  .rl-new { width: 100%; text-align: left; background: none; border: none; cursor: pointer; font-family: 'Figtree', sans-serif; color: var(--ac); padding: 0; }
+  .rl-new:hover { text-decoration: underline; }
   /* ── WORKOUTS ── */
   .wk-row { display: flex; align-items: center; gap: 8px; border-bottom: 0.5px solid var(--ru); }
   .wk-row:last-child { border-bottom: none; }
@@ -805,6 +807,14 @@ function recToggle(){
   try{localStorage.setItem('db_rec_collapsed',c?'0':'1');}catch(e){}
   recApplyCollapsed();
 }
+// Add whatever's in the search box as a new recipe (Enter, or the "+ Add" row)
+async function recCreate(){
+  const name=recQuery.trim().slice(0,120); if(!name)return;
+  const k=name.toLowerCase();
+  if(!REC_MAP[k])REC_MAP[k]={name,url:''};
+  recSearch('');
+  try{await fetch('/api/meals',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({addRecipe:{name}})});}catch(e){}
+}
 // Delete a recipe from the saved list. This week's plan is left alone.
 async function recDelete(li){
   const r=REC_LIB[li]; if(!r)return;
@@ -825,13 +835,16 @@ function renderRecipeLib(){
   [['rec-lib',false],['rec-lib-mobile',true]].forEach(([cid,mob])=>{
     const c=document.getElementById(cid); if(!c)return;
     const pad=mob?'.5rem 1.5rem':'.4rem .75rem', fs=mob?'11px':'10px';
-    if(!shown.length){c.innerHTML=`<div class="rl-row" style="padding:${pad};font-size:${fs}"><span class="rl-empty">${q?'No matches':'Meals you plan get saved here'}</span></div>`;return;}
+    // Searched for something new? Offer to add it.
+    const exact=q&&REC_LIB.some(x=>x.name.toLowerCase()===q);
+    const addRow=q&&!exact?`<div class="rl-row" style="padding:${pad};font-size:${fs}"><button class="rl-new" style="font-size:${fs}" onclick="recCreate()">+ Add “${esc(recQuery.trim())}”</button></div>`:'';
+    if(!shown.length){c.innerHTML=addRow||`<div class="rl-row" style="padding:${pad};font-size:${fs}"><span class="rl-empty">Search or type a new recipe above</span></div>`;return;}
     const opts='<option value="">+</option>'+MEAL_DAYS.map((d,i)=>`<option value="${i}">${d}</option>`).join('');
     c.innerHTML=shown.map(({r,i})=>`<div class="rl-row" style="padding:${pad};font-size:${fs}">
         <span class="rl-name" title="${esc(r.name)}">${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.name)}</a>`:esc(r.name)}</span>
         <select class="rl-add" onchange="recUse(${i},this.value)" title="Add to a day this week">${opts}</select>
         <button class="rl-del" onclick="recDelete(${i})" title="Delete recipe">×</button>
-      </div>`).join('');
+      </div>`).join('')+addRow;
   });
 }
 // ── FOOD + MOVEMENT tabs (meals / workouts share one panel)
@@ -1942,7 +1955,7 @@ try{setRoutineView(localStorage.getItem('db_routine_view')||'day');}catch(e){}
         <div id="meals-list"></div>
         <div style="padding:.4rem .75rem;border-top:0.5px solid var(--ru);background:var(--pd);font-size:10px;letter-spacing:.05em;text-transform:uppercase" id="meals-summary"></div>
         <div class="rec-box">
-          <div class="rl-head" style="padding:.4rem .75rem;border-top:none"><button class="rl-toggle" onclick="recToggle()"><span class="chev">▾</span> Recipes <span class="rl-total"></span></button><input class="rl-search" id="rec-search" placeholder="Search..." oninput="recSearch(this.value)"></div>
+          <div class="rl-head" style="padding:.4rem .75rem;border-top:none"><button class="rl-toggle" onclick="recToggle()"><span class="chev">▾</span> Recipes <span class="rl-total"></span></button><input class="rl-search" id="rec-search" placeholder="Search or add..." oninput="recSearch(this.value)" onkeydown="if(event.key==='Enter')recCreate()"></div>
           <div class="rl-list" id="rec-lib" style="max-height:200px;overflow-y:auto"></div>
         </div>
       </div>
@@ -1991,7 +2004,7 @@ try{setRoutineView(localStorage.getItem('db_routine_view')||'day');}catch(e){}
         <button onclick="clearMeals()" style="font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--if);background:none;border:none;cursor:pointer;font-family:'Figtree',sans-serif">Clear</button>
       </div>
       <div class="rec-box">
-        <div class="rl-head" style="padding:.5rem 1.5rem;border-top:none"><button class="rl-toggle" onclick="recToggle()"><span class="chev">▾</span> Recipes <span class="rl-total"></span></button><input class="rl-search" id="rec-search-mobile" placeholder="Search..." oninput="recSearch(this.value)" style="font-size:12px"></div>
+        <div class="rl-head" style="padding:.5rem 1.5rem;border-top:none"><button class="rl-toggle" onclick="recToggle()"><span class="chev">▾</span> Recipes <span class="rl-total"></span></button><input class="rl-search" id="rec-search-mobile" placeholder="Search or add..." oninput="recSearch(this.value)" onkeydown="if(event.key==='Enter')recCreate()" style="font-size:12px"></div>
         <div class="rl-list" id="rec-lib-mobile" style="max-height:280px;overflow-y:auto"></div>
       </div>
     </div>
