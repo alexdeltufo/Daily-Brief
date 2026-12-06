@@ -6,10 +6,10 @@
 // POST /api/meals             <- { week, meals: [{day,meal,cook} x7] }
 
 const KEY = 'dailybrief_meals';
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']; // weeks start Sunday
 const COOKS = ['', 'alex', 'gabe', 'both', 'out'];
 
-// Monday of the current week in America/New_York, as YYYY-MM-DD
+// Sunday the current week started in America/New_York, as YYYY-MM-DD
 function currentWeek() {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'America/New_York',
@@ -18,7 +18,7 @@ function currentWeek() {
   const get = t => parts.find(p => p.type === t).value;
   const wd = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(get('weekday'));
   const d = new Date(`${get('year')}-${get('month')}-${get('day')}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() - ((wd + 6) % 7));
+  d.setUTCDate(d.getUTCDate() - wd);
   return d.toISOString().slice(0, 10);
 }
 
@@ -31,7 +31,8 @@ function normalize(obj, week) {
   return {
     week,
     meals: DAYS.map((day, i) => {
-      const row = incoming[i] || {};
+      // Match by day name so older Mon-first data lands on the right day
+      const row = incoming.find(r => r && r.day === day) || incoming[i] || {};
       return {
         day,
         meal: typeof row.meal === 'string' ? row.meal.trim().slice(0, 120) : '',
@@ -104,7 +105,7 @@ export default async function handler(req, res) {
     // --- Full round trip, server only. If this fails, the client is innocent. ---
     if (req.query && req.query.selftest) {
       const probe = normalize(
-        { meals: [{ day: 'Mon', meal: 'SELFTEST ' + Date.now(), cook: 'gabe' }] },
+        { meals: [{ day: 'Sun', meal: 'SELFTEST ' + Date.now(), cook: 'gabe' }] },
         week
       );
       const wrote = await kvSet(url, token, probe);
