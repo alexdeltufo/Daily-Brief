@@ -425,7 +425,7 @@
       <div class="wl-grid" id="wl-items"></div>
       <div id="wl-edit" style="display:none;border-top:0.5px solid var(--ru)"></div>
       <div class="all-done-banner" id="wl-done" style="display:none">Week's done. ✦</div>
-      <div class="foot-row" style="justify-content:space-between"><span class="wl-hint">Resets every Monday</span><button class="wt-btn" id="wl-edit-btn" onclick="wlToggleEdit()">Edit list</button></div>
+      <div class="foot-row" style="justify-content:space-between"><span class="wl-hint">Resets every Sunday</span><button class="wt-btn" id="wl-edit-btn" onclick="wlToggleEdit()">Edit list</button></div>
     </div>
   </div>
 </div>
@@ -604,7 +604,7 @@ async function removeShopItem(i) {
   await saveShopLists();
 }
 // ── THIS WEEK'S MEALS ─────────────────────────────────
-const MEAL_DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const MEAL_DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat']; // weeks start Sunday (planning day)
 const COOKS=[
   {id:'',     label:'Who?', color:'var(--if)'},
   {id:'alex', label:'Alex', color:'var(--cook-alex)'},
@@ -614,27 +614,29 @@ const COOKS=[
 ];
 function blankMeals(){return MEAL_DAYS.map(d=>({day:d,meal:'',cook:'',url:''}));}
 let MEALS=blankMeals();
-function mondayKey(){
+// Sunday the current week started, as YYYY-MM-DD
+function weekKey(){
   const d=new Date();
   d.setHours(0,0,0,0);
-  d.setDate(d.getDate()-((d.getDay()+6)%7));
+  d.setDate(d.getDate()-d.getDay());
   return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 }
-function todayMealIdx(){return (new Date().getDay()+6)%7;}
+function todayMealIdx(){return new Date().getDay();}
 function cookMeta(id){return COOKS.find(c=>c.id===(id||''))||COOKS[0];}
 async function loadMeals(){
   try{
     const r=await fetch('/api/meals');
     const d=await r.json();
     if(d&&Array.isArray(d.meals)&&d.meals.length===7){
-      MEALS=d.meals; // carry over between weeks; use Clear to wipe
+      // Match rows by day name so older Mon-first data lands on the right day
+      MEALS=MEAL_DAYS.map((day,i)=>d.meals.find(m=>m.day===day)||d.meals[i]); // carry over between weeks; use Clear to wipe
     }
   }catch(e){}
   renderMeals();
 }
 async function saveMeals(){
   try{
-    await fetch('/api/meals',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({week:mondayKey(),meals:MEALS})});
+    await fetch('/api/meals',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({week:weekKey(),meals:MEALS})});
   }catch(e){}
 }
 function renderMeals(){
@@ -680,7 +682,7 @@ window.addEventListener('beforeunload',()=>{
   if(mealSaveTimer){
     clearTimeout(mealSaveTimer);
     // fetch() gets killed on unload; sendBeacon survives it.
-    try{navigator.sendBeacon('/api/meals',new Blob([JSON.stringify({week:mondayKey(),meals:MEALS})],{type:'application/json'}));}catch(e){}
+    try{navigator.sendBeacon('/api/meals',new Blob([JSON.stringify({week:weekKey(),meals:MEALS})],{type:'application/json'}));}catch(e){}
   }
 });
 function cycleCook(i){
@@ -727,7 +729,7 @@ function setFmTab(t){
   document.querySelectorAll('.fm-pane,.fm-only').forEach(p=>p.classList.toggle('on',p.dataset.fm===t));
 }
 // ── THIS WEEK'S WORKOUTS ──────────────────────────────
-const WK_DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const WK_DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 // Shared tag palette: 9 clearly different hues, handed out in order (no repeats until the 10th item).
 const TAG_PALETTE=['#5F6F4A','#4F6FA0','#B0583A','#A07A2C','#7A5C8A','#2F7F86','#B5546E','#7C8F2E','#5A5F9C'];
 const WK_COLORS=TAG_PALETTE;
@@ -736,7 +738,7 @@ let WK=wkBlank();
 let wkEditing=false, wkOffline=false;
 function wkBlank(){
   return {program:['Upper Lift','Lower Lift','Long Run','Yoga','Zone 2'],
-          days:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(day=>({day,w:'',done:false}))};
+          days:WK_DAYS.map(day=>({day,w:'',done:false}))};
 }
 function wkColor(name){
   if(!name)return 'var(--if)';
@@ -750,7 +752,7 @@ async function loadWorkouts(){
     if(!r.ok)throw new Error(r.status);
     const d=await r.json();
     if(d&&Array.isArray(d.days)&&d.days.length===7){
-      WK={program:Array.isArray(d.program)&&d.program.length?d.program:DEFAULT_PROGRAM.slice(),days:d.days};
+      WK={program:Array.isArray(d.program)&&d.program.length?d.program:DEFAULT_PROGRAM.slice(),days:WK_DAYS.map((day,i)=>d.days.find(x=>x.day===day)||d.days[i])};
     }
     wkOffline=false;
   }catch(e){wkOffline=true;}
@@ -759,7 +761,7 @@ async function loadWorkouts(){
 }
 async function saveWorkouts(){
   try{
-    const r=await fetch('/api/workouts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({week:mondayKey(),program:WK.program,days:WK.days})});
+    const r=await fetch('/api/workouts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({week:weekKey(),program:WK.program,days:WK.days})});
     wkOffline=!r.ok;
   }catch(e){wkOffline=true;}
   renderWorkouts();
@@ -1715,18 +1717,18 @@ function wtpDelete(){
   const i=WT.findIndex(t=>t.id===WTP_ID); if(i>=0)WT.splice(i,1);
   closeWtPop();
 }
-// ── THIS WEEK (weekly checklist, resets every Monday) ─
+// ── THIS WEEK (weekly checklist, resets every Sunday) ─
 const WL_DEFAULT=['📚 2-hr MTEL Block','💍 Wedding Planning','🧹 Clean House','🛒 Grocery Shop'];
 let WL=null, wlEditing=false;
-function wlBlank(items){return{week:mondayKey(),items:(items||WL_DEFAULT).map((l,i)=>({id:'w'+Date.now().toString(36)+i,label:l})),done:{}};}
+function wlBlank(items){return{week:weekKey(),items:(items||WL_DEFAULT).map((l,i)=>({id:'w'+Date.now().toString(36)+i,label:l})),done:{}};}
 async function loadWeekly(){
   try{
     const r=await fetch('/api/weekly');
     const d=await r.json();
     if(d&&Array.isArray(d.items)){
       // New week: keep the list, clear the checks
-      WL=d.week===mondayKey()?{...d,done:d.done||{}}:{week:mondayKey(),items:d.items,done:{}};
-      if(d.week!==mondayKey())saveWeekly();
+      WL=d.week===weekKey()?{...d,done:d.done||{}}:{week:weekKey(),items:d.items,done:{}};
+      if(d.week!==weekKey())saveWeekly();
     }else{WL=wlBlank();saveWeekly();}
   }catch(e){WL=WL||wlBlank();}
   renderWeekly();
