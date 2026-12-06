@@ -5,6 +5,7 @@
 // GET  /api/meals?selftest=1  -> server-side write -> read round trip (no client involved)
 // GET  /api/meals?recipes=1  -> { recipes: [{name,url}] }  saved recipe list
 // POST /api/meals             <- { week, meals: [{day,meal,cook} x7] }
+// POST /api/meals             <- { addRecipe: {name,url} }  save a recipe without planning it
 // POST /api/meals             <- { deleteRecipe: 'Name' }  remove one saved recipe
 //
 // Every meal you save is also added to RECIPES_KEY. Clearing the week never
@@ -187,6 +188,13 @@ export default async function handler(req, res) {
 
   if (req.method === 'POST') {
     const { body, source } = await getBody(req);
+
+    if (body && body.addRecipe && typeof body.addRecipe.name === 'string' && body.addRecipe.name.trim()) {
+      const { map } = await getRecipes(url, token);
+      addMeals(map, [{ meal: body.addRecipe.name, url: body.addRecipe.url || '' }]);
+      const wrote = await kvSet(url, token, map, RECIPES_KEY);
+      return res.status(wrote.ok ? 200 : 500).json({ ok: wrote.ok });
+    }
 
     if (body && typeof body.deleteRecipe === 'string' && body.deleteRecipe.trim()) {
       const k = body.deleteRecipe.trim().toLowerCase();
