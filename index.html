@@ -167,7 +167,14 @@
   .rl-name { flex: 1; min-width: 0; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .rl-name a { color: var(--ink); text-decoration: none; border-bottom: 0.5px solid var(--ac); }
   .rl-count { font-size: 9px; color: var(--if); flex-shrink: 0; font-variant-numeric: tabular-nums; }
-  .rl-add { font-size: 9px; letter-spacing: .06em; text-transform: uppercase; font-family: 'Figtree', sans-serif; color: var(--ac); background: none; border: 0.5px solid var(--ru); border-radius: 20px; padding: 1px 4px; cursor: pointer; outline: none; flex-shrink: 0; max-width: 58px; }
+  .rl-add { -webkit-appearance: none; appearance: none; width: 20px; height: 20px; font-size: 14px; line-height: 1; text-align: center; text-align-last: center; font-family: 'Figtree', sans-serif; color: var(--ac); background: none; border: 0.5px solid var(--ru); border-radius: 50%; padding: 0; cursor: pointer; outline: none; flex-shrink: 0; }
+  .rl-add:hover { background: var(--pd); }
+  .rl-del { font-size: 13px; line-height: 1; color: var(--if); background: none; border: none; cursor: pointer; padding: 0 2px; flex-shrink: 0; font-family: 'Figtree', sans-serif; }
+  .rl-del:hover { color: #B0583A; }
+  .rl-toggle { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--im); background: none; border: none; cursor: pointer; padding: 0; font-family: 'Figtree', sans-serif; white-space: nowrap; flex-shrink: 0; }
+  .rl-toggle .chev { display: inline-block; transition: transform .2s; color: var(--if); }
+  .rec-collapsed .rl-toggle .chev { transform: rotate(-90deg); }
+  .rec-collapsed .rl-search, .rec-collapsed .rl-list { display: none; }
   .rl-empty { color: var(--if); font-style: italic; }
   /* ── WORKOUTS ── */
   .wk-row { display: flex; align-items: center; gap: 8px; border-bottom: 0.5px solid var(--ru); }
@@ -660,7 +667,7 @@ function renderMeals(){
       const on=!!m.cook;
       return `<div class="meal-row${i===t?' today':''}" style="padding:${mob?'.5rem 1.5rem':'.4rem .75rem'}">
         <span class="meal-day">${m.day}</span>
-        <input class="meal-input" list="recipe-names" style="font-size:${mob?'11px':'10px'}" value="${esc(m.meal)}" placeholder="add a meal" oninput="setMeal(${i},this.value)" onfocus="recShow(this)" onblur="flushMeals();recMaybeHide(this)" onkeydown="if(event.key==='Enter')this.blur()">
+        <input class="meal-input" autocomplete="off" style="font-size:${mob?'11px':'10px'}" value="${esc(m.meal)}" placeholder="add a meal" oninput="setMeal(${i},this.value)" onfocus="recShow(this)" onblur="flushMeals();recMaybeHide(this)" onkeydown="if(event.key==='Enter')this.blur()">
         ${m.url?`<a class="rec-btn has" href="${esc(m.url)}" target="_blank" rel="noopener" title="Open recipe"><svg viewBox="0 0 24 24"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg></a>`:''}
         <span class="cook-tag" onclick="cycleCook(${i})" title="Tap to change who's cooking" style="background:${on?ck.color+'22':'transparent'};color:${on?ck.color:'var(--if)'};border:0.5px solid ${on?'transparent':'var(--ru)'}">${ck.label}</span>
       </div><div class="rec-edit" style="display:none;padding:${mob?'.4rem 1.5rem .6rem':'.3rem .75rem .5rem'}">
@@ -747,34 +754,30 @@ function clearMeals(){
   saveMeals();
 }
 // ── RECIPES: searchable list of every meal you've planned ──
-// History lives server-side (/api/meals?history=1). The "library" is built
-// from it, so any meal you've typed becomes a reusable recipe automatically.
-let MEAL_HIST=[], recQuery='', REC_LIB=[];
+// Stored server-side (/api/meals?recipes=1). Any meal you type gets added;
+// Clear never touches it — only the × on a recipe removes one.
+let REC_MAP={}, recQuery='', REC_LIB=[];
 async function loadMealHistory(){
   try{
-    const r=await fetch('/api/meals?history=1');
+    const r=await fetch('/api/meals?recipes=1');
     const d=await r.json();
-    if(d&&Array.isArray(d.weeks))MEAL_HIST=d.weeks;
+    if(d&&Array.isArray(d.recipes))d.recipes.forEach(x=>{if(x&&x.name)REC_MAP[x.name.toLowerCase()]={name:x.name,url:x.url||''};});
   }catch(e){}
+  recAddFromMeals();
   renderRecipes();
 }
-// History with this week swapped for what's live on screen right now
-function recWeeks(){
-  const cur=weekKey();
-  const list=MEAL_HIST.filter(w=>w.week!==cur);
-  if(MEALS.some(m=>m.meal&&m.meal.trim()))list.push({week:cur,meals:MEALS});
-  return list.sort((a,b)=>a.week<b.week?1:-1);
+// Mirror the server: anything on the plan joins the list
+function recAddFromMeals(){
+  MEALS.forEach(m=>{
+    const name=(m.meal||'').trim(); if(!name)return;
+    const k=name.toLowerCase(), cur=REC_MAP[k];
+    if(!cur)REC_MAP[k]={name,url:m.url||''};
+    else if(m.url)cur.url=m.url;
+  });
 }
 function recipeLibrary(){
-  const map=new Map();
-  recWeeks().slice().reverse().forEach(w=>(w.meals||[]).forEach(m=>{ // oldest → newest, so newest link wins
-    const name=(m.meal||'').trim(); if(!name)return;
-    const k=name.toLowerCase();
-    const e=map.get(k)||{name,url:'',count:0,last:''};
-    e.name=name; if(m.url)e.url=m.url; e.count++; e.last=w.week;
-    map.set(k,e);
-  }));
-  return [...map.values()].sort((a,b)=>a.name.localeCompare(b.name));
+  recAddFromMeals();
+  return Object.values(REC_MAP).sort((a,b)=>a.name.localeCompare(b.name));
 }
 function recSearch(v){
   recQuery=v||'';
@@ -792,22 +795,42 @@ function recUse(li,dayIdx){
   renderMeals();buildRoutine();saveMeals();
 }
 function renderRecipes(){renderRecipeLib();}
+// Minimize/expand the recipe list (remembered on this device)
+function recApplyCollapsed(){
+  let c=false;try{c=localStorage.getItem('db_rec_collapsed')==='1';}catch(e){}
+  document.querySelectorAll('.rec-box').forEach(b=>b.classList.toggle('rec-collapsed',c));
+}
+function recToggle(){
+  let c=false;try{c=localStorage.getItem('db_rec_collapsed')==='1';}catch(e){}
+  try{localStorage.setItem('db_rec_collapsed',c?'0':'1');}catch(e){}
+  recApplyCollapsed();
+}
+// Delete a recipe from the saved list. This week's plan is left alone.
+async function recDelete(li){
+  const r=REC_LIB[li]; if(!r)return;
+  const k=r.name.toLowerCase();
+  const onPlan=MEALS.some(m=>(m.meal||'').trim().toLowerCase()===k);
+  if(!confirm('Delete "'+r.name+'" from your recipes?'+(onPlan?'\n\nIt\'s on this week\'s plan, so it\'ll come back unless you remove it from the week too.':'')))return;
+  delete REC_MAP[k];
+  REC_LIB=REC_LIB.filter(x=>x!==r);
+  try{await fetch('/api/meals',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({deleteRecipe:r.name})});}catch(e){}
+  renderRecipeLib();
+}
 function renderRecipeLib(){
   REC_LIB=recipeLibrary();
-  // Autocomplete for the meal inputs
-  const dl=document.getElementById('recipe-names');
-  if(dl)dl.innerHTML=REC_LIB.map(r=>`<option value="${esc(r.name)}">`).join('');
+  document.querySelectorAll('.rl-total').forEach(el=>el.textContent=REC_LIB.length?'('+REC_LIB.length+')':'');
+  recApplyCollapsed();
   const q=recQuery.trim().toLowerCase();
   const shown=REC_LIB.map((r,i)=>({r,i})).filter(({r})=>!q||r.name.toLowerCase().includes(q));
   [['rec-lib',false],['rec-lib-mobile',true]].forEach(([cid,mob])=>{
     const c=document.getElementById(cid); if(!c)return;
     const pad=mob?'.5rem 1.5rem':'.4rem .75rem', fs=mob?'11px':'10px';
     if(!shown.length){c.innerHTML=`<div class="rl-row" style="padding:${pad};font-size:${fs}"><span class="rl-empty">${q?'No matches':'Meals you plan get saved here'}</span></div>`;return;}
-    const opts='<option value="">+ Add</option>'+MEAL_DAYS.map((d,i)=>`<option value="${i}">${d}</option>`).join('');
+    const opts='<option value="">+</option>'+MEAL_DAYS.map((d,i)=>`<option value="${i}">${d}</option>`).join('');
     c.innerHTML=shown.map(({r,i})=>`<div class="rl-row" style="padding:${pad};font-size:${fs}">
         <span class="rl-name" title="${esc(r.name)}">${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.name)}</a>`:esc(r.name)}</span>
-        ${r.count>1?`<span class="rl-count">${r.count}×</span>`:''}
         <select class="rl-add" onchange="recUse(${i},this.value)" title="Add to a day this week">${opts}</select>
+        <button class="rl-del" onclick="recDelete(${i})" title="Delete recipe">×</button>
       </div>`).join('');
   });
 }
@@ -1918,8 +1941,10 @@ try{setRoutineView(localStorage.getItem('db_routine_view')||'day');}catch(e){}
       <div class="fm-pane" data-fm="meals">
         <div id="meals-list"></div>
         <div style="padding:.4rem .75rem;border-top:0.5px solid var(--ru);background:var(--pd);font-size:10px;letter-spacing:.05em;text-transform:uppercase" id="meals-summary"></div>
-        <div class="rl-head" style="padding:.4rem .75rem;border-top:none"><input class="rl-search" id="rec-search" placeholder="Search recipes..." oninput="recSearch(this.value)"></div>
-        <div id="rec-lib" style="max-height:200px;overflow-y:auto"></div>
+        <div class="rec-box">
+          <div class="rl-head" style="padding:.4rem .75rem;border-top:none"><button class="rl-toggle" onclick="recToggle()"><span class="chev">▾</span> Recipes <span class="rl-total"></span></button><input class="rl-search" id="rec-search" placeholder="Search..." oninput="recSearch(this.value)"></div>
+          <div class="rl-list" id="rec-lib" style="max-height:200px;overflow-y:auto"></div>
+        </div>
       </div>
       <div class="fm-pane" data-fm="move">
         <div id="wk-prog" style="display:none;background:var(--pd);border-bottom:0.5px solid var(--ru)"></div>
@@ -1965,8 +1990,10 @@ try{setRoutineView(localStorage.getItem('db_routine_view')||'day');}catch(e){}
         <span style="font-size:10px;letter-spacing:.05em;text-transform:uppercase" id="meals-summary-mobile"></span>
         <button onclick="clearMeals()" style="font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--if);background:none;border:none;cursor:pointer;font-family:'Figtree',sans-serif">Clear</button>
       </div>
-      <div class="rl-head" style="padding:.5rem 1.5rem;border-top:none"><input class="rl-search" id="rec-search-mobile" placeholder="Search recipes..." oninput="recSearch(this.value)" style="font-size:12px"></div>
-      <div id="rec-lib-mobile" style="max-height:280px;overflow-y:auto"></div>
+      <div class="rec-box">
+        <div class="rl-head" style="padding:.5rem 1.5rem;border-top:none"><button class="rl-toggle" onclick="recToggle()"><span class="chev">▾</span> Recipes <span class="rl-total"></span></button><input class="rl-search" id="rec-search-mobile" placeholder="Search..." oninput="recSearch(this.value)" style="font-size:12px"></div>
+        <div class="rl-list" id="rec-lib-mobile" style="max-height:280px;overflow-y:auto"></div>
+      </div>
     </div>
     <div class="fm-pane" data-fm="move">
       <div id="wk-prog-mobile" style="display:none;background:var(--pd);border-bottom:0.5px solid var(--ru)"></div>
@@ -1978,7 +2005,6 @@ try{setRoutineView(localStorage.getItem('db_routine_view')||'day');}catch(e){}
     </div>
   </div>
 </div>
-<datalist id="recipe-names"></datalist>
 <script src="/income.js"></script>
 </body>
 </html>
