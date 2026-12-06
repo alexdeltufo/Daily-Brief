@@ -3,14 +3,16 @@
 // GET  /api/meals             -> { week, meals: [{day,meal,cook,url} x7] }  (url = recipe link)
 // GET  /api/meals?debug=1     -> what's actually stored in Upstash right now
 // GET  /api/meals?selftest=1  -> server-side write -> read round trip (no client involved)
-// GET  /api/meals?history=1  -> { weeks: [{week, meals}] }  newest first (meal history)
+// GET  /api/meals?recipes=1  -> { recipes: [{name,url}] }  saved recipe list
 // POST /api/meals             <- { week, meals: [{day,meal,cook} x7] }
+// POST /api/meals             <- { deleteRecipe: 'Name' }  remove one saved recipe
 //
-// Every save also snapshots the week into HISTORY_KEY, so past weeks stay browsable.
+// Every meal you save is also added to RECIPES_KEY. Clearing the week never
+// touches that list; only deleteRecipe removes from it.
 
 const KEY = 'dailybrief_meals';
-const HISTORY_KEY = 'dailybrief_meals_history';
-const MAX_WEEKS = 156; // ~3 years
+const RECIPES_KEY = 'dailybrief_recipes';
+const OLD_HISTORY_KEY = 'dailybrief_meals_history'; // only read once, to seed the recipe list
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']; // weeks start Sunday
 const COOKS = ['', 'alex', 'gabe', 'both', 'out'];
 
@@ -95,20 +97,24 @@ async function kvSet(url, token, value, key = KEY) {
   return { ok: r.ok && !(json && json.error), status: r.status, response: json };
 }
 
-const hasMeals = m => !!(m && Array.isArray(m.meals) && m.meals.some(x => x && x.meal && x.meal.trim()));
-
-// History is { 'YYYY-MM-DD': [meals x7], ... } keyed by the week's start date.
-async function getHistory(url, token) {
-  const got = await kvGet(url, token, HISTORY_KEY);
-  return got.value && typeof got.value === 'object' && !Array.isArray(got.value) ? got.value : {};
+// Recipes are stored as { 'lowercase name': { name, url } }
+async function getRecipes(url, token) {
+  const got = await kvGet(url, token, RECIPES_KEY);
+  if (got.value && typeof got.value === 'object' && !Array.isArray(got.value)) return { map: got.value, existed: true };
+  return { map: {}, existed: false };
 }
-async function putWeek(url, token, history, week, meals) {
-  if (meals && meals.some(x => x.meal)) history[week] = meals;
-  else delete history[week];
-  const keep = Object.keys(history).sort().reverse().slice(0, MAX_WEEKS);
-  const trimmed = {};
-  keep.forEach(k => { trimmed[k] = history[k]; });
-  return kvSet(url, token, trimmed, HISTORY_KEY);
+function addMeals(map, meals) {
+  let changed = false;
+  (meals || []).forEach(m => {
+    const name = m && typeof m.meal === 'string' ? m.meal.trim().slice(0, 120) : '';
+    if (!name) return;
+    const k = name.toLowerCase();
+    const u = m.url && /^https?:\/\//i.test(m.url) ? m.url.trim().slice(0, 500) : '';
+    const cur = map[k];
+    if (!cur) { map[k] = { name, url: u }; changed = true; }
+    else if (u && cur.url !== u) { cur.url = u; changed = true; }
+  });
+  return changed;
 }
 
 export default async function handler(req, res) {
@@ -146,17 +152,18 @@ export default async function handler(req, res) {
       });
     }
 
-    if (req.query && req.query.history) {
-      const history = await getHistory(url, token);
-      // Seed from whatever's in the live slot if it predates history tracking
-      const live = await kvGet(url, token);
-      if (hasMeals(live.value) && live.value.week && !history[live.value.week]) {
-        history[live.value.week] = normalize(live.value, live.value.week).meals;
-        await putWeek(url, token, history, live.value.week, history[live.value.week]);
+    if (req.query && req.query.recipes) {
+      const { map, existed } = await getRecipes(url, token);
+      if (!existed) {
+        // First run: seed from the old week-history key and the current plan
+        const old = await kvGet(url, token, OLD_HISTORY_KEY);
+        if (old.value && typeof old.value === 'object') Object.values(old.value).forEach(ms => addMeals(map, ms));
+        const live = await kvGet(url, token);
+        if (live.value) addMeals(map, live.value.meals);
+        await kvSet(url, token, map, RECIPES_KEY);
       }
-      const weeks = Object.keys(history).sort().reverse()
-        .map(w => ({ week: w, meals: normalize({ meals: history[w] }, w).meals }));
-      return res.status(200).json({ currentWeek: week, weeks });
+      const recipes = Object.values(map).sort((a, b) => a.name.localeCompare(b.name));
+      return res.status(200).json({ recipes });
     }
 
     const got = await kvGet(url, token);
@@ -180,23 +187,33 @@ export default async function handler(req, res) {
 
   if (req.method === 'POST') {
     const { body, source } = await getBody(req);
+
+    if (body && typeof body.deleteRecipe === 'string' && body.deleteRecipe.trim()) {
+      const k = body.deleteRecipe.trim().toLowerCase();
+      const { map } = await getRecipes(url, token);
+      const removed = !!map[k];
+      delete map[k];
+      const wrote = await kvSet(url, token, map, RECIPES_KEY);
+      return res.status(wrote.ok ? 200 : 500).json({ ok: wrote.ok, removed });
+    }
+
     const clean = normalize(body, week);
-    // Before overwriting, make sure the outgoing week made it into history
-    let history = {};
-    try {
-      history = await getHistory(url, token);
-      const prev = await kvGet(url, token);
-      if (hasMeals(prev.value) && prev.value.week && prev.value.week !== week && !history[prev.value.week]) {
-        history[prev.value.week] = normalize(prev.value, prev.value.week).meals;
-      }
-    } catch (e) {}
     const wrote = await kvSet(url, token, clean);
 
     if (!wrote.ok) {
       return res.status(500).json({ error: 'Upstash write failed', detail: wrote });
     }
-    // Snapshot this week into history (best effort — never fails the save)
-    try { await putWeek(url, token, history, week, clean.meals); } catch (e) {}
+    // Add any new meals to the recipe list (best effort — never fails the save)
+    try {
+      const { map, existed } = await getRecipes(url, token);
+      let changed = !existed;
+      if (!existed) {
+        const old = await kvGet(url, token, OLD_HISTORY_KEY);
+        if (old.value && typeof old.value === 'object') Object.values(old.value).forEach(ms => addMeals(map, ms));
+      }
+      if (addMeals(map, clean.meals)) changed = true;
+      if (changed) await kvSet(url, token, map, RECIPES_KEY);
+    } catch (e) {}
     // bodySource tells you instantly whether the payload actually arrived
     return res.status(200).json({ ok: true, bodySource: source, saved: clean });
   }
