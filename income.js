@@ -9,39 +9,41 @@
   .inc-tab{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.05em;padding:4px 12px;border-radius:20px;border:.5px solid var(--ru);background:var(--p);color:var(--im);cursor:pointer}
   .inc-tab.on{background:var(--ac);border-color:var(--ac);color:#fff}
   .inc-arrow{background:none;border:none;color:var(--if);cursor:pointer;font-size:14px;padding:2px 6px}
-  .inc-top{padding:1rem 1.5rem .5rem}
+  .inc-top{padding:1.1rem 1.5rem 1.1rem}
   .inc-big{font-family:'Bricolage Grotesque',sans-serif;font-size:30px;font-weight:500;letter-spacing:-.01em}
   .inc-sub{font-size:12px;color:var(--im)}
-  .inc-bar{display:flex;height:12px;background:var(--pd);border-radius:4px;overflow:hidden;margin:.8rem 0 .35rem;position:relative}
-  .inc-bar>div{height:100%;box-sizing:border-box}
+  .inc-bar{display:flex;height:10px;background:var(--pdd);border-radius:5px;overflow:hidden;margin:.6rem 0 .6rem}
+  .inc-bar>div{height:100%}
   .s-paid{background:var(--ac)}
   .s-expected{background:#A9B78F}
-  .s-pending{background:rgba(95,111,74,.12);border:1.5px dashed var(--ac)}
-  .s-planned{border:1.5px dashed var(--if)}
-  .inc-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--im);margin:.4rem 0 .2rem}
-  .inc-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:4px}
-  .inc-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;padding:.5rem 1.5rem 1rem}
-  .inc-tile{background:var(--pd);border-radius:8px;padding:.6rem .8rem}
-  .inc-tile .l{font-size:11px;color:var(--im)}
-  .inc-tile .v{font-size:17px;font-weight:500;margin-top:2px}
-  .inc-row{display:flex;align-items:center;gap:10px;padding:.55rem 1.5rem;border-top:.5px solid var(--ru);font-size:12px}
-  .inc-row .nm{flex:1;min-width:0}
-  .inc-row .nt{font-size:11px;color:var(--if)}
-  .inc-row .amt{font-variant-numeric:tabular-nums;font-weight:500;white-space:nowrap}
-  .inc-row .amt.dim{color:var(--im);font-weight:400}
-  .inc-chip{cursor:pointer;border:none}
+  .inc-key{display:flex;gap:4px 16px;flex-wrap:wrap;font-size:12px;color:var(--im)}
+  .inc-key i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+  #inc-badge{color:#4A4F46}
+  .inc-notice{display:flex;align-items:center;gap:10px;padding:.55rem 1.5rem;border-bottom:.5px solid var(--ru);background:#F6EBDD;font-size:12px}
+  .inc-notice span{flex:1}
+  .inc-row{display:flex;align-items:center;gap:10px;padding:.55rem 1.5rem;border-top:.5px solid var(--ru);font-size:12px;cursor:pointer}
+  .inc-row:hover,.inc-row.open{background:var(--pd)}
+  .inc-row .nm{flex:1;min-width:0;background:none;border:none;padding:0;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+  .inc-row .nt{font-size:11px;color:var(--im)}
+  .inc-row .amt{font-variant-numeric:tabular-nums;font-weight:500;white-space:nowrap;min-width:52px;text-align:right}
+  .inc-row .go{color:var(--im);font-size:14px;width:10px;flex:none}
+  .inc-group{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;padding:.5rem 1.5rem;border:none;border-top:.5px solid var(--ru);background:#EEECE5;font-family:inherit;font-size:12px;color:var(--ink);text-align:left}
+  button.inc-group{cursor:pointer}
+  button.inc-group:hover{background:var(--pdd)}
+  .inc-group .g{flex:1;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--im)}
+  .inc-group .amt{font-weight:500;font-variant-numeric:tabular-nums}
+  .inc-group .go{color:var(--im);width:10px;flex:none}
+  select.inc-chip{cursor:pointer;border:none;appearance:none;-webkit-appearance:none;text-align:center;text-align-last:center}
+  select.inc-chip:disabled{opacity:.6;cursor:default}
   .c-paid{background:var(--al);color:var(--ac)}
   .c-expected{background:#EAE7DF;color:#4A4F46}
   .c-pending{background:transparent;border:1px dashed var(--ac)!important;color:var(--ac)}
   .c-planned{background:transparent;border:1px dashed var(--if)!important;color:var(--im)}
-  .inc-x{background:none;border:none;color:var(--if);cursor:pointer;font-size:14px;padding:0 2px}
+  .inc-x{background:none;border:none;color:var(--im);cursor:pointer;font-size:14px;padding:0 2px;width:18px;flex:none}
   .inc-x:hover{color:#7A3520}
-  .inc-step{display:inline-flex;align-items:center;gap:4px}
-  .inc-step button{width:22px;height:22px;border-radius:50%;border:.5px solid var(--ru);background:var(--p);cursor:pointer;color:var(--im)}
-  .inc-ahead{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:.8rem 1.5rem 1rem;border-top:.5px solid var(--ru);background:#EEECE5}
-  .inc-ahead .m{font-size:11px;color:var(--im);margin-bottom:4px}
-  .inc-ahead .inc-bar{height:8px;margin:0 0 4px}
-  .inc-ahead .t{font-size:12px;font-variant-numeric:tabular-nums}
+  .inc-ahead{display:flex;gap:6px 18px;flex-wrap:wrap;align-items:baseline;padding:.75rem 1.5rem;border-top:.5px solid var(--ru);font-size:12px;color:var(--im)}
+  .inc-ahead button{font:inherit;color:var(--ink);background:none;border:none;padding:2px 0;cursor:pointer}
+  .inc-ahead button:hover{text-decoration:underline}
   .inc-actions{display:flex;gap:8px;flex-wrap:wrap;padding:.7rem 1.5rem;border-top:.5px solid var(--ru)}
   .inc-btn{font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.05em;padding:5px 12px;border-radius:20px;border:.5px solid var(--ru);background:var(--p);color:var(--im);cursor:pointer}
   .inc-btn:hover{background:var(--pd);color:var(--ink)}
@@ -52,7 +54,18 @@
   .inc-form .r>*{flex:1}
   .inc-form label{font-size:11px;color:var(--im);display:flex;align-items:center;gap:6px;flex:0 0 auto}
   .inc-err{font-size:11px;color:#7A3520}
-  .inc-lock{padding:1rem 1.5rem;display:flex;gap:8px;align-items:center;flex-wrap:wrap}`;
+  .inc-lock{padding:1rem 1.5rem;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .inc-form .pay>.p-label{flex:2 1 110px}.inc-form .pay>.p-amt{flex:1 1 70px}.inc-form .pay>select{flex:1 1 90px}.inc-form .pay>.inc-x{flex:none}
+  .inc-form .r>.inc-btn{flex:0 0 auto}
+  #f-pays{display:flex;flex-direction:column;gap:8px}
+  .inc-form input[type=checkbox]{accent-color:var(--ac)}
+  .inc-del{margin-left:auto;color:#7A3520}
+  @media (max-width:600px){
+    .inc-form input,.inc-form select{font-size:16px}
+    .inc-form .pay{padding-bottom:8px;border-bottom:.5px solid var(--ru)}
+    .inc-form .pay>.p-label,.inc-form .pay>.p-amt{flex:1 1 40%}
+    .inc-form .pay>select{flex:1 1 34%}
+  }`;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
   const STATUSES = ['planned', 'pending', 'expected', 'paid'];
@@ -82,7 +95,7 @@
     ]
   };
 
-  let D = null, cur = ym(new Date()), form = null, saveT = null;
+  let D = null, cur = ym(new Date()), edit = null, saveT = null, showPaid = false;
 
   mount.innerHTML = `
     <div class="sec-header" onclick="toggleSec('sec-income')">
@@ -108,7 +121,6 @@
       if (!r.ok) throw new Error((await r.json()).error || 'error');
       const { income } = await r.json();
       D = income || JSON.parse(JSON.stringify(SEED));
-      if (!D.expenses) D.expenses = [];
       if (!income) save();
       render();
     } catch (e) {
@@ -143,16 +155,10 @@
       status: D.recurStatus[r.id + ':' + m] || 'expected', freelance: r.freelance
     }));
     const days = D.subDays[m] || 0;
-    rows.push({ id: 'sub:' + m, sub: true, name: 'Subbing', note: `${days} days × ${money(D.settings.subRate)}`, amount: days * D.settings.subRate, status: 'expected', freelance: false, days });
+    rows.push({ id: 'sub:' + m, sub: true, name: 'Subbing', note: `${days} days × ${money(D.settings.subRate)}`, amount: days * D.settings.subRate, status: D.recurStatus['sub:' + m] || 'expected', freelance: false, days });
     D.items.filter(i => i.month === m).forEach(i => rows.push(i));
     return rows;
   }
-
-  function expRows(m) {
-    return D.expenses.filter(e => e.monthly ? e.from <= m : e.month === m);
-  }
-  function expTotal(m) { return expRows(m).reduce((s, e) => s + e.amount, 0); }
-  function takeHomeOf(t) { const S = D.settings; return t.locked - t.free * S.taxRate - t.sub * S.subWithholding; }
 
   function totals(m) {
     const t = { paid: 0, expected: 0, pending: 0, planned: 0, freePaid: 0, free: 0, sub: 0 };
@@ -168,182 +174,180 @@
     return t;
   }
 
-  function bar(t, goal) {
-    const max = Math.max(goal, t.all);
-    const w = v => (v / max * 100) + '%';
-    const goalPct = goal / max * 100;
-    return `<div class="inc-bar"><div class="s-paid" style="width:${w(t.paid)}"></div><div class="s-expected" style="width:${w(t.expected)}"></div><div class="s-pending" style="width:${w(t.pending)}"></div><div class="s-planned" style="width:${w(t.planned)}"></div>${goalPct < 100 ? `<span style="position:absolute;left:${goalPct}%;top:-2px;bottom:-2px;border-left:2px solid var(--ink)"></span>` : ''}</div>`;
-  }
+  // Payments in one project share an id. Older ones are matched by "Project · Payment" names.
+  const cutName = n => { const i = n.lastIndexOf(' · '); return i < 0 ? [n, ''] : [n.slice(0, i), n.slice(i + 3)]; };
+  const projKey = i => i.pid || (i.name.includes(' · ') ? 'n:' + cutName(i.name)[0] : i.id);
+  const projItems = k => D.items.filter(i => projKey(i) === k);
 
   function render() {
-    const S = D.settings, t = totals(cur);
-    const gap = Math.max(0, S.goal - t.locked - t.pending);
-    const takeHome = takeHomeOf(t), spend = expTotal(cur), left = takeHome - spend;
+    const S = D.settings, t = totals(cur), now = ym(new Date());
     document.getElementById('inc-badge').textContent = money(t.locked) + ' / ' + money(S.goal);
 
-    const rows = monthRows(cur).map(r => `
-      <div class="inc-row">
-        <div class="nm">${esc(r.name)}${r.note ? ` <span class="nt">· ${esc(r.note)}</span>` : ''}</div>
-        ${r.sub ? `<span class="inc-step"><button data-sub="-1" aria-label="One fewer sub day">−</button><button data-sub="1" aria-label="One more sub day">+</button></span>` :
-          `<button class="pill inc-chip c-${r.status}" data-cycle="${r.id}" title="Click to change status">${LABEL[r.status]}</button>`}
-        <span class="amt${r.status === 'planned' ? ' dim' : ''}">${money(r.amount)}</span>
-        ${r.rec || r.sub ? '<span style="width:18px"></span>' : `<button class="inc-x" data-del="${r.id}" aria-label="Remove">×</button>`}
-      </div>`).join('');
+    const all = monthRows(cur);
+    const rowHtml = r => {
+      const k = r.rec ? 'rec:' + r.rec : r.sub ? 'sub' : r.id, open = edit === k;
+      return `
+      <div class="inc-row${open ? ' open' : ''}" data-edit="${esc(k)}">
+        <button class="nm" aria-expanded="${open}">${esc(r.name)}${r.note ? ` <span class="nt">· ${esc(r.note)}</span>` : ''}</button>
+        <select class="pill inc-chip c-${r.status}" data-status="${esc(r.id)}" aria-label="Status of ${esc(r.name)}"${edit ? ' disabled' : ''}>${statusOpts(r.status)}</select>
+        <span class="amt">${money(r.amount)}</span><span class="go" aria-hidden="true">${open ? '▾' : '›'}</span>
+      </div>${open ? formHtml(k) : ''}`;
+    };
+    const group = (k, label) => {
+      const g = all.filter(r => r.status === k);
+      if (!g.length) return '';
+      const head = `<span class="g">${label} · ${g.length}</span><span class="amt">${money(t[k])}</span>`;
+      return k === 'paid'
+        ? `<button class="inc-group" data-paid aria-expanded="${showPaid}">${head}<span class="go">${showPaid ? '▾' : '▸'}</span></button>${showPaid ? g.map(rowHtml).join('') : ''}`
+        : `<div class="inc-group">${head}<span class="go"></span></div>${g.map(rowHtml).join('')}`;
+    };
+    const rows = group('expected', 'Still owed to you') + group('pending', 'Waiting on signature') + group('planned', 'Planned') + group('paid', 'Paid');
 
-    const exps = expRows(cur).map(e => `
-      <div class="inc-row">
-        <div class="nm">${esc(e.name)} <span class="nt">· ${e.monthly ? 'every month' : 'this month only'}</span></div>
-        <span class="amt">−${money(e.amount)}</span>
-        <button class="inc-x" data-delx="${e.id}" aria-label="Remove">×</button>
-      </div>`).join('');
+    // Unpaid money from last month would otherwise vanish when the month flips.
+    const prev = addM(now, -1), pt = totals(prev), late = pt.expected + pt.pending;
+    const notice = cur === now && late > 0
+      ? `<div class="inc-notice"><span>${money(late)} from ${mName(prev, true)} isn’t marked paid.</span><button class="inc-btn" data-nav="-1">Review</button></div>` : '';
 
-    const ahead = [0, 1, 2].map(n => {
-      const m = addM(cur, n + 1), a = totals(m);
-      return `<div><div class="m">${mName(m)}</div>${bar(a, S.goal)}<div class="t">${money(a.locked)} <span class="nt" style="color:var(--if)">· ${money(a.all)} if all lands</span></div><div class="nt" style="color:var(--im);font-size:11px">${money(takeHomeOf(a) - expTotal(m))} left after expenses</div></div>`;
-    }).join('');
-
+    const max = Math.max(S.goal, t.locked), w = v => (v / max * 100) + '%';
     body.innerHTML = `
       <div class="inc-tabs">
         <button class="inc-arrow" data-nav="-1" aria-label="Previous month">‹</button>
-        <button class="inc-tab on">${mName(cur, true)} ${cur.slice(0, 4)}</button>
+        <span class="inc-tab on" style="cursor:default">${mName(cur, true)} ${cur.slice(0, 4)}</span>
         <button class="inc-arrow" data-nav="1" aria-label="Next month">›</button>
-        ${cur !== ym(new Date()) ? `<button class="inc-tab" data-nav="0">This month</button>` : ''}
+        ${cur !== now ? `<button class="inc-tab" data-nav="0">This month</button>` : ''}
       </div>
+      ${notice}
       <div class="inc-top">
-        <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap">
-          <span class="inc-big">${money(t.locked)}</span><span class="inc-sub">locked in · ${money(t.paid)} received</span>
-          <span class="inc-sub" style="margin-left:auto">${money(t.all)} if everything lands</span>
+        <span class="inc-big">${money(t.locked)}</span> <span class="inc-sub">expected of ${money(S.goal)} goal</span>
+        <div class="inc-bar"><div class="s-paid" style="width:${w(t.paid)}"></div><div class="s-expected" style="width:${w(t.expected)}"></div></div>
+        <div class="inc-key">
+          ${t.paid ? `<span><i class="s-paid"></i>${money(t.paid)} paid</span>` : ''}
+          ${t.expected ? `<span><i class="s-expected"></i>${money(t.expected)} still owed to you</span>` : ''}
+          ${t.pending ? `<span>${money(t.pending)} waiting on signature</span>` : ''}
+          ${t.planned ? `<span>${money(t.planned)} planned</span>` : ''}
+          ${t.freePaid ? `<span style="margin-left:auto">Set aside ${money(t.freePaid * S.taxRate)} for tax</span>` : ''}
         </div>
-        ${bar(t, S.goal)}
-        <div class="inc-legend">
-          <span><i class="s-paid"></i>Paid</span><span><i class="s-expected"></i>Expected</span>
-          <span><i class="s-pending"></i>Pending signature</span><span><i class="s-planned"></i>Planned</span>
-          <span><i style="width:2px;background:var(--ink)"></i>Goal ${money(S.goal)}</span>
-        </div>
-      </div>
-      <div class="inc-tiles">
-        <div class="inc-tile"><div class="l">Take-home est.</div><div class="v">${money(takeHome)} <span class="nt" style="color:var(--if);font-weight:400">/ ${money(S.takeHomeGoal)}</span></div></div>
-        <div class="inc-tile"><div class="l">Move to tax savings</div><div class="v">${money(t.freePaid * S.taxRate)}</div></div>
-        <div class="inc-tile"><div class="l">Still to fill</div><div class="v">${money(gap)}</div></div>
-        <div class="inc-tile"><div class="l">Web hours needed</div><div class="v">~${Math.ceil(gap / S.webRate)}</div></div>
-        <div class="inc-tile"><div class="l">Left after expenses</div><div class="v" style="color:${left < 0 ? '#7A3520' : 'var(--ac)'}">${money(left)}</div></div>
       </div>
       ${rows}
-      <div class="inc-row" style="background:#EEECE5"><div class="nm" style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--im)">Expenses</div><span class="amt">−${money(spend)}</span><span style="width:18px"></span></div>
-      ${exps || '<div class="inc-row"><div class="nm nt" style="color:var(--if)">No expenses yet. Add rent, bills, subscriptions.</div></div>'}
       <div class="inc-actions">
-        <button class="inc-btn" data-form="hours">+ Hourly</button>
-        <button class="inc-btn" data-form="payment">+ One-time</button>
-        <button class="inc-btn" data-form="contract">+ Project</button>
-        <button class="inc-btn" data-form="expense">+ Expense</button>
-        <button class="inc-btn" data-form="settings" style="margin-left:auto">Settings</button>
+        <button class="inc-btn" data-edit="new">+ Add income</button>
+        <button class="inc-btn" data-edit="hours">+ Hourly</button>
+        <button class="inc-btn" data-edit="settings" style="margin-left:auto">Settings</button>
       </div>
-      ${form ? formHtml(form) : ''}
-      <div class="inc-ahead">${ahead}</div>`;
+      ${['new', 'hours', 'settings'].includes(edit) ? formHtml(edit) : ''}
+      <div class="inc-ahead"><span>Coming up</span>${[1, 2, 3].map(n => `<button data-nav="${n}">${mName(addM(cur, n))} ${money(totals(addM(cur, n)).locked)}</button>`).join('')}</div>`;
     wire();
   }
 
   function monthOpts(sel) {
-    return [0, 1, 2, 3, 4, 5, 6, 7, 8].map(n => addM(cur, n)).map(m => `<option value="${m}"${m === sel ? ' selected' : ''}>${mName(m)} ${m.slice(0, 4)}</option>`).join('');
+    const set = new Set([sel || cur]);
+    for (let n = -3; n <= 9; n++) set.add(addM(cur, n));
+    return [...set].sort().map(m => `<option value="${m}"${m === sel ? ' selected' : ''}>${mName(m)} ${m.slice(0, 4)}</option>`).join('');
   }
   function statusOpts(sel) { return STATUSES.map(s => `<option value="${s}"${s === sel ? ' selected' : ''}>${LABEL[s]}</option>`).join(''); }
 
-  function formHtml(f) {
-    const S = D.settings;
-    if (f === 'hours') return `<div class="inc-form"><div class="r">
-        <input id="f-name" placeholder="Client (e.g. Catalyst overflow)"><input id="f-hrs" type="number" min="0" step="0.25" placeholder="Hours">
-        <input id="f-rate" type="number" min="0" value="${S.webRate}" title="Hourly rate"></div>
-        <div class="r"><select id="f-status">${statusOpts('expected')}</select><button class="inc-btn pri" data-submit="hours">Add</button><button class="inc-btn" data-form="">Cancel</button></div><div class="inc-err" id="f-err"></div></div>`;
-    if (f === 'payment') return `<div class="inc-form"><div class="r">
-        <input id="f-name" placeholder="What (e.g. Color event)"><input id="f-amt" type="number" min="0" placeholder="Amount"></div>
-        <div class="r"><select id="f-month">${monthOpts(cur)}</select><select id="f-status">${statusOpts('paid')}</select>
-        <label><input id="f-free" type="checkbox" checked> Freelance (taxed)</label></div>
-        <div class="r"><button class="inc-btn pri" data-submit="payment">Add</button><button class="inc-btn" data-form="">Cancel</button></div><div class="inc-err" id="f-err"></div></div>`;
-    if (f === 'contract') return `<div class="inc-form">
-        <div class="r"><input id="f-name" placeholder="Client / project"><select id="f-status">${statusOpts('pending')}</select></div>
-        <div class="inc-sub">Payment milestones — only what you'll actually be paid each month.</div>
-        <div id="f-ms">${msRow('Deposit')}${msRow('Milestone')}${msRow('Final')}</div>
-        <div class="r"><button class="inc-btn" data-addms="1">+ Milestone</button><button class="inc-btn pri" data-submit="contract">Add project</button><button class="inc-btn" data-form="">Cancel</button></div>
-        <div class="inc-err" id="f-err"></div></div>`;
-    if (f === 'expense') return `<div class="inc-form"><div class="r">
-        <input id="f-name" placeholder="What (e.g. Rent, Car insurance)"><input id="f-amt" type="number" min="0" placeholder="Amount"></div>
-        <div class="r"><label><input id="f-monthly" type="checkbox" checked> Every month</label><select id="f-month">${monthOpts(cur)}</select></div>
-        <div class="r"><button class="inc-btn pri" data-submit="expense">Add</button><button class="inc-btn" data-form="">Cancel</button></div><div class="inc-err" id="f-err"></div></div>`;
-    if (f === 'settings') return `<div class="inc-form">
-        <div class="r"><label>Gross goal <input id="s-goal" type="number" value="${S.goal}"></label><label>Take-home goal <input id="s-th" type="number" value="${S.takeHomeGoal}"></label></div>
-        <div class="r"><label>Sub day rate <input id="s-sub" type="number" value="${S.subRate}"></label><label>Avg web rate <input id="s-web" type="number" value="${S.webRate}"></label></div>
-        <div class="r"><label>Freelance tax % <input id="s-tax" type="number" value="${Math.round(S.taxRate * 100)}"></label><label>Sub withholding % <input id="s-wh" type="number" value="${Math.round(S.subWithholding * 100)}"></label></div>
-        ${D.recurring.map(r => `<div class="r"><label>${esc(r.name)} <input data-rec="${r.id}" type="number" value="${r.amount}"></label><label>from <select data-recfrom="${r.id}">${[-6,-5,-4,-3,-2,-1,0,1,2,3].map(n => addM(ym(new Date()), n)).map(m => `<option value="${m}"${m === r.from ? ' selected' : ''}>${mName(m)} ${m.slice(0, 4)}</option>`).join('')}</select></label><label>until <select data-recto="${r.id}"><option value="">ongoing</option>${monthOpts(r.to)}</select></label></div>`).join('')}
-        <div class="r"><button class="inc-btn pri" data-submit="settings">Save</button><button class="inc-btn" data-form="">Cancel</button></div></div>`;
-    return '';
+  function payRow(p) {
+    return `<div class="r pay" data-id="${p.id || ''}">
+      <input class="p-label" value="${esc(p.label || '')}" placeholder="Deposit, final…" aria-label="Payment label">
+      <input class="p-amt" type="number" min="0" step="any" value="${p.amount || ''}" placeholder="Amount" aria-label="Amount">
+      <select class="p-month" aria-label="Month">${monthOpts(p.month || cur)}</select>
+      <select class="p-status" aria-label="Status">${statusOpts(p.status || 'expected')}</select>
+      <button class="inc-x" data-rmpay aria-label="Remove payment">×</button></div>`;
   }
-  function msRow(label) {
-    return `<div class="r ms"><input class="ms-name" value="${label}"><input class="ms-amt" type="number" min="0" placeholder="Amount"><select class="ms-month">${monthOpts(cur)}</select></div>`;
+  const buttons = (label, del) => `<div class="r"><button class="inc-btn pri" data-submit>${label}</button><button class="inc-btn" data-cancel>Cancel</button>${del ? `<button class="inc-btn inc-del" data-delete>Delete</button>` : ''}</div><div class="inc-err" id="f-err" role="alert"></div>`;
+
+  function formHtml(k) {
+    const S = D.settings;
+    if (k === 'hours') return `<div class="inc-form"><div class="r">
+        <input id="f-name" placeholder="Client" aria-label="Client"><input id="f-hrs" type="number" min="0" step="0.25" placeholder="Hours" aria-label="Hours">
+        <input id="f-rate" type="number" min="0" value="${S.webRate}" aria-label="Hourly rate"></div>${buttons('Add')}</div>`;
+    if (k === 'settings') return `<div class="inc-form">
+        <div class="r"><label>Monthly goal <input id="s-goal" type="number" value="${S.goal}"></label><label>Tax % <input id="s-tax" type="number" value="${Math.round(S.taxRate * 100)}"></label></div>
+        <div class="r"><label>Sub day rate <input id="s-sub" type="number" value="${S.subRate}"></label><label>Hourly rate <input id="s-web" type="number" value="${S.webRate}"></label></div>${buttons('Save')}</div>`;
+    if (k === 'sub') return `<div class="inc-form"><div class="r"><label>Days in ${mName(cur, true)} <input id="f-days" type="number" min="0" step="0.5" value="${D.subDays[cur] || 0}"></label></div>${buttons('Save')}</div>`;
+    if (k.startsWith('rec:')) {
+      const r = D.recurring.find(x => 'rec:' + x.id === k);
+      return `<div class="inc-form"><div class="inc-sub">Repeats monthly. Changes here apply to every month.</div>
+        <div class="r"><label>Amount <input id="f-amt" type="number" min="0" value="${r.amount}"></label><label>From <select id="f-from">${monthOpts(r.from)}</select></label><label>Until <select id="f-to"><option value="">ongoing</option>${monthOpts(r.to)}</select></label></div>${buttons('Save')}</div>`;
+    }
+    const it = D.items.find(i => i.id === k), list = it ? projItems(projKey(it)).sort((a, b) => a.month < b.month ? -1 : a.month > b.month ? 1 : 0) : [];
+    return `<div class="inc-form">
+        <div class="r"><input id="f-name" value="${it ? esc(cutName(it.name)[0]) : ''}" placeholder="Client or project" aria-label="Client or project"><label><input id="f-free" type="checkbox"${!it || it.freelance ? ' checked' : ''}> Set aside tax</label></div>
+        <div id="f-pays">${it ? list.map(i => payRow({ id: i.id, label: cutName(i.name)[1], amount: i.amount, month: i.month, status: i.status })).join('') : payRow({})}</div>
+        <div class="r"><button class="inc-btn" data-addpay>+ Another payment</button></div>${buttons(it ? 'Save' : 'Add', !!it)}</div>`;
   }
 
   function wire() {
-    body.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => {
-      const n = +b.dataset.nav; cur = n === 0 ? ym(new Date()) : addM(cur, n); render();
+    const on = (sel, fn) => body.querySelectorAll(sel).forEach(b => b.onclick = e => { e.stopPropagation(); fn(b); });
+    on('[data-nav]', b => { const n = +b.dataset.nav; cur = n === 0 ? ym(new Date()) : addM(cur, n); edit = null; render(); });
+    on('[data-edit]', b => {
+      edit = edit === b.dataset.edit ? null : b.dataset.edit; render();
+      const f = body.querySelector('.inc-form'); if (f) f.scrollIntoView({ block: 'nearest' });
     });
-    body.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => {
-      D.subDays[cur] = Math.max(0, (D.subDays[cur] || 0) + +b.dataset.sub); save(); render();
+    body.querySelectorAll('[data-status]').forEach(b => {
+      b.onclick = e => e.stopPropagation();
+      b.onchange = () => {
+        const id = b.dataset.status;
+        if (id.includes(':')) D.recurStatus[id] = b.value;
+        else D.items.find(i => i.id === id).status = b.value;
+        save(); render();
+      };
     });
-    body.querySelectorAll('[data-cycle]').forEach(b => b.onclick = () => {
-      const id = b.dataset.cycle, next = s => STATUSES[(STATUSES.indexOf(s) + 1) % STATUSES.length];
-      if (id.includes(':')) D.recurStatus[id] = next(D.recurStatus[id] || 'expected');
-      else { const it = D.items.find(i => i.id === id); it.status = next(it.status); }
-      save(); render();
+    on('[data-paid]', () => { showPaid = !showPaid; edit = null; render(); });
+    const wirePays = () => on('[data-rmpay]', b => b.closest('.pay').remove());
+    wirePays();
+    on('[data-addpay]', () => {
+      const last = [...body.querySelectorAll('.pay')].pop();
+      const month = last ? addM(last.querySelector('.p-month').value, 1) : cur, status = last ? last.querySelector('.p-status').value : 'expected';
+      body.querySelector('#f-pays').insertAdjacentHTML('beforeend', payRow({ month, status: status === 'paid' ? 'expected' : status }));
+      wirePays();
     });
-    body.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
-      const it = D.items.find(i => i.id === b.dataset.del);
-      if (!confirm(`Remove "${it.name}" (${money(it.amount)})?`)) return;
-      D.items = D.items.filter(i => i !== it); save(); render();
+    on('[data-cancel]', () => { edit = null; render(); });
+    on('[data-submit]', () => submit(edit));
+    on('[data-delete]', () => {
+      const it = D.items.find(i => i.id === edit), list = projItems(projKey(it));
+      if (!confirm(`Delete ${cutName(it.name)[0]}${list.length > 1 ? ` and all ${list.length} payments` : ''}?`)) return;
+      D.items = D.items.filter(i => !list.includes(i)); edit = null; save(); render();
     });
-    body.querySelectorAll('[data-delx]').forEach(b => b.onclick = () => {
-      const e = D.expenses.find(x => x.id === b.dataset.delx);
-      if (!confirm(`Remove "${e.name}" (${money(e.amount)})${e.monthly ? ' from every month' : ''}?`)) return;
-      D.expenses = D.expenses.filter(x => x !== e); save(); render();
-    });
-    body.querySelectorAll('[data-form]').forEach(b => b.onclick = () => { form = b.dataset.form || null; render(); });
-    const addms = body.querySelector('[data-addms]');
-    if (addms) addms.onclick = () => body.querySelector('#f-ms').insertAdjacentHTML('beforeend', msRow('Milestone'));
-    const sub = body.querySelector('[data-submit]');
-    if (sub) sub.onclick = () => submit(sub.dataset.submit);
   }
 
-  function submit(kind) {
+  function submit(k) {
     const $ = s => body.querySelector(s), err = m => { $('#f-err').textContent = m; };
-    if (kind === 'hours') {
-      const name = $('#f-name').value.trim() || 'Web work', hrs = +$('#f-hrs').value, rate = +$('#f-rate').value;
+    if (k === 'hours') {
+      const hrs = +$('#f-hrs').value, rate = +$('#f-rate').value;
       if (!(hrs > 0)) return err('Enter the hours first.');
-      D.items.push({ id: uid(), name, note: `${hrs} hrs × ${money(rate)}`, amount: hrs * rate, month: cur, status: $('#f-status').value, freelance: true });
-    } else if (kind === 'payment') {
-      const name = $('#f-name').value.trim(), amt = +$('#f-amt').value;
-      if (!name) return err('Name the payment first.');
-      if (!(amt > 0)) return err('Enter an amount.');
-      D.items.push({ id: uid(), name, note: '', amount: amt, month: $('#f-month').value, status: $('#f-status').value, freelance: $('#f-free').checked });
-    } else if (kind === 'contract') {
-      const name = $('#f-name').value.trim(), status = $('#f-status').value;
-      if (!name) return err('Name the project first.');
-      const ms = [...body.querySelectorAll('.ms')].map(r => ({ n: r.querySelector('.ms-name').value.trim(), a: +r.querySelector('.ms-amt').value, m: r.querySelector('.ms-month').value })).filter(x => x.a > 0);
-      if (!ms.length) return err('Add at least one milestone amount.');
-      const total = ms.reduce((s, x) => s + x.a, 0);
-      ms.forEach(x => D.items.push({ id: uid(), name: `${name} · ${x.n}`, note: `of ${money(total)}`, amount: x.a, month: x.m, status, freelance: true }));
-    } else if (kind === 'expense') {
-      const name = $('#f-name').value.trim(), amt = +$('#f-amt').value, monthly = $('#f-monthly').checked, m = $('#f-month').value;
-      if (!name) return err('Name the expense first.');
-      if (!(amt > 0)) return err('Enter an amount.');
-      D.expenses.push(monthly ? { id: uid(), name, amount: amt, monthly: true, from: m } : { id: uid(), name, amount: amt, monthly: false, month: m });
-    } else if (kind === 'settings') {
+      D.items.push({ id: uid(), name: $('#f-name').value.trim() || 'Web work', note: `${hrs} hrs × ${money(rate)}`, amount: hrs * rate, month: cur, status: 'expected', freelance: true });
+    } else if (k === 'settings') {
       const S = D.settings;
-      S.goal = +$('#s-goal').value || S.goal; S.takeHomeGoal = +$('#s-th').value || S.takeHomeGoal;
-      S.subRate = +$('#s-sub').value || S.subRate; S.webRate = +$('#s-web').value || S.webRate;
-      S.taxRate = (+$('#s-tax').value || 28) / 100; S.subWithholding = (+$('#s-wh').value || 0) / 100;
-      body.querySelectorAll('[data-rec]').forEach(i => { const r = D.recurring.find(x => x.id === i.dataset.rec); r.amount = +i.value || 0; });
-      body.querySelectorAll('[data-recfrom]').forEach(s => { const r = D.recurring.find(x => x.id === s.dataset.recfrom); r.from = s.value; });
-      body.querySelectorAll('[data-recto]').forEach(s => { const r = D.recurring.find(x => x.id === s.dataset.recto); r.to = s.value || undefined; });
+      S.goal = +$('#s-goal').value || S.goal; S.subRate = +$('#s-sub').value || S.subRate; S.webRate = +$('#s-web').value || S.webRate;
+      if ($('#s-tax').value !== '') S.taxRate = +$('#s-tax').value / 100;
+    } else if (k === 'sub') {
+      D.subDays[cur] = Math.max(0, +$('#f-days').value || 0);
+    } else if (k.startsWith('rec:')) {
+      const r = D.recurring.find(x => 'rec:' + x.id === k), to = $('#f-to').value;
+      if (to && to < $('#f-from').value) return err('The end month is before the start month.');
+      r.amount = +$('#f-amt').value || 0; r.from = $('#f-from').value; r.to = to || undefined;
+    } else {
+      const name = $('#f-name').value.trim(), freelance = $('#f-free').checked;
+      const pays = [...body.querySelectorAll('.pay')].map(r => ({ id: r.dataset.id, label: r.querySelector('.p-label').value.trim(), amount: +r.querySelector('.p-amt').value, month: r.querySelector('.p-month').value, status: r.querySelector('.p-status').value }));
+      if (!name) return err('Add a name first.');
+      if (!pays.length) return err('Keep at least one payment, or use Delete.');
+      if (pays.some(p => !(p.amount > 0))) return err('Every payment needs an amount.');
+      const it = D.items.find(i => i.id === k), old = it ? projItems(projKey(it)) : [];
+      const sum = a => a.reduce((n, p) => n + p.amount, 0);
+      // Keep a saved contract total ("of $3,000") and shift it only by what changed here.
+      const was = old.map(i => /^of \$([\d,]+)$/.exec(i.note || '')).find(Boolean);
+      const total = was ? +was[1].replace(/,/g, '') + sum(pays) - sum(old) : sum(pays);
+      const pid = (it && it.pid) || uid();
+      const next = pays.map(p => {
+        const o = old.find(i => i.id === p.id);
+        let note = o && !/^of \$/.test(o.note || '') && o.amount === p.amount ? o.note : '';
+        if (!note && Math.round(total) > Math.round(p.amount)) note = `of ${money(total)}`;
+        return { id: p.id || uid(), pid, name: p.label ? `${name} · ${p.label}` : name, note, amount: p.amount, month: p.month, status: p.status, freelance };
+      });
+      D.items = D.items.filter(i => !old.includes(i)).concat(next);
     }
-    form = null; save(); render();
+    edit = null; save(); render();
   }
 
   load();
