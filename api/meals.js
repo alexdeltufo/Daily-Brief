@@ -14,17 +14,17 @@
 const KEY = 'dailybrief_meals';
 const RECIPES_KEY = 'dailybrief_recipes';
 const OLD_HISTORY_KEY = 'dailybrief_meals_history'; // only read once, to seed the recipe list
-const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']; // weeks start Sunday
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']; // weeks start Monday
 const COOKS = ['', 'alex', 'gabe', 'both', 'out'];
 
-// Sunday the current week started in America/New_York, as YYYY-MM-DD
+// Monday the current week started in America/New_York, as YYYY-MM-DD
 function currentWeek() {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'America/New_York',
     year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short'
   }).formatToParts(new Date());
   const get = t => parts.find(p => p.type === t).value;
-  const wd = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(get('weekday'));
+  const wd = DAYS.indexOf(get('weekday')); // days since Monday
   const d = new Date(`${get('year')}-${get('month')}-${get('day')}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() - wd);
   return d.toISOString().slice(0, 10);
@@ -39,7 +39,7 @@ function normalize(obj, week) {
   return {
     week,
     meals: DAYS.map((day, i) => {
-      // Match by day name so older Mon-first data lands on the right day
+      // Match by day name so older Sun-first data lands on the right day
       const row = incoming.find(r => r && r.day === day) || incoming[i] || {};
       return {
         day,
@@ -133,7 +133,7 @@ export default async function handler(req, res) {
     // --- Full round trip, server only. If this fails, the client is innocent. ---
     if (req.query && req.query.selftest) {
       const probe = normalize(
-        { meals: [{ day: 'Sun', meal: 'SELFTEST ' + Date.now(), cook: 'gabe' }] },
+        { meals: [{ day: 'Mon', meal: 'SELFTEST ' + Date.now(), cook: 'gabe' }] },
         week
       );
       const wrote = await kvSet(url, token, probe);
