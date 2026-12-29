@@ -27,6 +27,10 @@
   .inc-row .nt{font-size:11px;color:var(--im)}
   .inc-row .amt{font-variant-numeric:tabular-nums;font-weight:500;white-space:nowrap;min-width:52px;text-align:right}
   .inc-row .go{color:var(--im);font-size:14px;width:10px;flex:none}
+  .inc-type{display:inline-block;font-size:10px;font-weight:500;line-height:1.5;padding:0 6px;border-radius:4px;margin-left:4px;white-space:nowrap}
+  .ty-project{background:#E7ECF4;color:#3F5C8A}
+  .ty-hourly{background:#F5ECD9;color:#7D5C17}
+  .ty-retainer{background:#EFE8F2;color:#6C4F7C}
   .inc-group{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;padding:.5rem 1.5rem;border:none;border-top:.5px solid var(--ru);background:#EEECE5;font-family:inherit;font-size:12px;color:var(--ink);text-align:left}
   button.inc-group{cursor:pointer}
   button.inc-group:hover{background:var(--pdd)}
@@ -57,11 +61,13 @@
   .inc-lock{padding:1rem 1.5rem;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   .inc-form .pay>.p-label{flex:2 1 110px}.inc-form .pay>.p-amt{flex:1 1 70px}.inc-form .pay>select{flex:1 1 90px}.inc-form .pay>.inc-x{flex:none}
   .inc-form .r>.inc-btn{flex:0 0 auto}
+  .inc-form .r>#f-name{flex:2 1 170px}.inc-form .r>#f-type{flex:1 1 100px}
   .inc-form label[hidden]{display:none}
   #f-pays{display:flex;flex-direction:column;gap:8px}
   .inc-form input[type=checkbox]{accent-color:var(--ac)}
   .inc-del{margin-left:auto;color:#7A3520}
   @media (max-width:600px){
+    .inc-type{margin-left:0}
     .inc-form input,.inc-form select{font-size:16px}
     .inc-form .pay{padding-bottom:8px;border-bottom:.5px solid var(--ru)}
     .inc-form .pay>.p-label,.inc-form .pay>.p-amt{flex:1 1 40%}
@@ -183,6 +189,18 @@
   const projKey = i => i.pid || (i.name.includes(' · ') ? 'n:' + cutName(i.name)[0] : i.id);
   const projItems = k => D.items.filter(i => projKey(i) === k);
 
+  const TYPES = { project: 'Project', hourly: 'Hourly', retainer: 'Retainer', other: 'Other' };
+  // Saved type wins. Entries from before types existed get a best guess.
+  function typeOf(i) {
+    if (i.sub) return 'other';
+    if (i.rec) return 'retainer';
+    if (i.type) return i.type;
+    if (/ hrs? × /.test(i.note || '')) return 'hourly';
+    if (/retainer/i.test(i.name)) return 'retainer';
+    return i.name.includes(' · ') || /^of \$/.test(i.note || '') ? 'project' : 'other';
+  }
+  const typeTag = r => { const t = typeOf(r); return t === 'other' ? '' : ` <span class="inc-type ty-${t}">${TYPES[t]}</span>`; };
+
   function render() {
     const S = D.settings, t = totals(cur), now = ym(new Date());
     document.getElementById('inc-badge').textContent = money(t.locked) + ' / ' + money(S.goal);
@@ -192,7 +210,7 @@
       const k = r.rec ? 'rec:' + r.rec : r.sub ? 'sub' : r.id, open = edit === k;
       return `
       <div class="inc-row${open ? ' open' : ''}" data-edit="${esc(k)}">
-        <button class="nm" aria-expanded="${open}">${esc(r.name)}${r.note ? ` <span class="nt">· ${esc(r.note)}</span>` : ''}</button>
+        <button class="nm" aria-expanded="${open}">${esc(r.name)}${r.note ? ` <span class="nt">· ${esc(r.note)}</span>` : ''}${typeTag(r)}</button>
         <select class="pill inc-chip c-${r.status}" data-status="${esc(r.id)}" aria-label="Status of ${esc(r.name)}"${edit ? ' disabled' : ''}>${statusOpts(r.status)}</select>
         <span class="amt">${money(r.amount)}</span><span class="go" aria-hidden="true">${open ? '▾' : '›'}</span>
       </div>${open ? formHtml(k) : ''}`;
@@ -281,7 +299,7 @@
     }
     const it = D.items.find(i => i.id === k), list = it ? projItems(projKey(it)).sort((a, b) => a.month < b.month ? -1 : a.month > b.month ? 1 : 0) : [];
     return `<div class="inc-form">
-        <div class="r"><input id="f-name" value="${it ? esc(cutName(it.name)[0]) : ''}" placeholder="Client or project" aria-label="Client or project"><label><input id="f-free" type="checkbox"${!it || it.freelance ? ' checked' : ''}> Set aside tax</label></div>
+        <div class="r"><input id="f-name" value="${it ? esc(cutName(it.name)[0]) : ''}" placeholder="Client or project" aria-label="Client or project"><select id="f-type" aria-label="Type">${Object.keys(TYPES).map(t => `<option value="${t}"${t === (it ? typeOf(it) : 'project') ? ' selected' : ''}>${TYPES[t]}</option>`).join('')}</select><label><input id="f-free" type="checkbox"${!it || it.freelance ? ' checked' : ''}> Set aside tax</label></div>
         <div id="f-pays">${it ? list.map(i => payRow({ id: i.id, label: cutName(i.name)[1], amount: i.amount, month: i.month, status: i.status })).join('') : payRow({})}</div>
         <div class="r"><button class="inc-btn" data-addpay>+ Another payment</button></div>${buttons(it ? 'Save' : 'Add', !!it)}</div>`;
   }
@@ -332,7 +350,7 @@
     if (k === 'hours') {
       const hrs = +$('#f-hrs').value, rate = +$('#f-rate').value;
       if (!(hrs > 0)) return err('Enter the hours first.');
-      D.items.push({ id: uid(), name: $('#f-name').value.trim() || 'Web work', note: `${hrs} hrs × ${money(rate)}`, amount: hrs * rate, month: cur, status: 'expected', freelance: true });
+      D.items.push({ id: uid(), name: $('#f-name').value.trim() || 'Web work', note: `${hrs} hrs × ${money(rate)}`, amount: hrs * rate, month: cur, status: 'expected', type: 'hourly', freelance: true });
     } else if (k === 'settings') {
       const S = D.settings;
       S.goal = +$('#s-goal').value || S.goal; S.subRate = +$('#s-sub').value || S.subRate; S.webRate = +$('#s-web').value || S.webRate;
@@ -354,7 +372,7 @@
       }
       Object.assign(r, { name, note: $('#f-note').value.trim(), from, to: to || undefined, freelance: $('#f-free').checked });
     } else {
-      const name = $('#f-name').value.trim(), freelance = $('#f-free').checked;
+      const name = $('#f-name').value.trim(), freelance = $('#f-free').checked, type = $('#f-type').value;
       const pays = [...body.querySelectorAll('.pay')].map(r => ({ id: r.dataset.id, label: r.querySelector('.p-label').value.trim(), amount: +r.querySelector('.p-amt').value, month: r.querySelector('.p-month').value, status: r.querySelector('.p-status').value }));
       if (!name) return err('Add a name first.');
       if (!pays.length) return err('Keep at least one payment, or use Delete.');
@@ -369,7 +387,7 @@
         const o = old.find(i => i.id === p.id);
         let note = o && !/^of \$/.test(o.note || '') && o.amount === p.amount ? o.note : '';
         if (!note && Math.round(total) > Math.round(p.amount)) note = `of ${money(total)}`;
-        return { id: p.id || uid(), pid, name: p.label ? `${name} · ${p.label}` : name, note, amount: p.amount, month: p.month, status: p.status, freelance };
+        return { id: p.id || uid(), pid, name: p.label ? `${name} · ${p.label}` : name, note, amount: p.amount, month: p.month, status: p.status, type, freelance };
       });
       D.items = D.items.filter(i => !old.includes(i)).concat(next);
     }
