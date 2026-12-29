@@ -57,6 +57,7 @@
   .inc-lock{padding:1rem 1.5rem;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   .inc-form .pay>.p-label{flex:2 1 110px}.inc-form .pay>.p-amt{flex:1 1 70px}.inc-form .pay>select{flex:1 1 90px}.inc-form .pay>.inc-x{flex:none}
   .inc-form .r>.inc-btn{flex:0 0 auto}
+  .inc-form label[hidden]{display:none}
   #f-pays{display:flex;flex-direction:column;gap:8px}
   .inc-form input[type=checkbox]{accent-color:var(--ac)}
   .inc-del{margin-left:auto;color:#7A3520}
@@ -148,10 +149,13 @@
     };
   }
 
+  // A retainer keeps its first amount plus any later changes: rates [{ from, amount }].
+  const rateFor = (r, m) => (r.rates || []).reduce((a, x) => x.from <= m ? x.amount : a, r.amount);
+
   function monthRows(m) {
     const rows = [];
     D.recurring.filter(r => r.from <= m && (!r.to || r.to >= m)).forEach(r => rows.push({
-      id: r.id + ':' + m, rec: r.id, name: r.name, note: r.note, amount: r.amount,
+      id: r.id + ':' + m, rec: r.id, name: r.name, note: r.note, amount: rateFor(r, m),
       status: D.recurStatus[r.id + ':' + m] || 'expected', freelance: r.freelance
     }));
     const days = D.subDays[m] || 0;
@@ -232,9 +236,10 @@
       <div class="inc-actions">
         <button class="inc-btn" data-edit="new">+ Add income</button>
         <button class="inc-btn" data-edit="hours">+ Hourly</button>
+        <button class="inc-btn" data-edit="retainer">+ Retainer</button>
         <button class="inc-btn" data-edit="settings" style="margin-left:auto">Settings</button>
       </div>
-      ${['new', 'hours', 'settings'].includes(edit) ? formHtml(edit) : ''}
+      ${['new', 'hours', 'retainer', 'settings'].includes(edit) ? formHtml(edit) : ''}
       <div class="inc-ahead"><span>Coming up</span>${[1, 2, 3].map(n => `<button data-nav="${n}">${mName(addM(cur, n))} ${money(totals(addM(cur, n)).locked)}</button>`).join('')}</div>`;
     wire();
   }
@@ -265,10 +270,14 @@
         <div class="r"><label>Monthly goal <input id="s-goal" type="number" value="${S.goal}"></label><label>Tax % <input id="s-tax" type="number" value="${Math.round(S.taxRate * 100)}"></label></div>
         <div class="r"><label>Sub day rate <input id="s-sub" type="number" value="${S.subRate}"></label><label>Hourly rate <input id="s-web" type="number" value="${S.webRate}"></label></div>${buttons('Save')}</div>`;
     if (k === 'sub') return `<div class="inc-form"><div class="r"><label>Days in ${mName(cur, true)} <input id="f-days" type="number" min="0" step="0.5" value="${D.subDays[cur] || 0}"></label></div>${buttons('Save')}</div>`;
-    if (k.startsWith('rec:')) {
-      const r = D.recurring.find(x => 'rec:' + x.id === k);
-      return `<div class="inc-form"><div class="inc-sub">Repeats monthly. Changes here apply to every month.</div>
-        <div class="r"><label>Amount <input id="f-amt" type="number" min="0" value="${r.amount}"></label><label>From <select id="f-from">${monthOpts(r.from)}</select></label><label>Until <select id="f-to"><option value="">ongoing</option>${monthOpts(r.to)}</select></label></div>${buttons('Save')}</div>`;
+    if (k === 'retainer' || k.startsWith('rec:')) {
+      const r = D.recurring.find(x => 'rec:' + x.id === k), v = r || { name: '', note: '', amount: '', from: cur, freelance: true };
+      return `<div class="inc-form">
+        <div class="r"><input id="f-name" value="${esc(v.name)}" placeholder="Retainer name" aria-label="Retainer name"><label><input id="f-free" type="checkbox"${v.freelance ? ' checked' : ''}> Set aside tax</label></div>
+        <div class="r"><input id="f-note" value="${esc(v.note || '')}" placeholder="Note (optional)" aria-label="Note"></div>
+        <div class="r"><label>Monthly amount <input id="f-amt" type="number" min="0" step="any" value="${r ? rateFor(r, cur) : ''}"${r ? ` data-was="${rateFor(r, cur)}"` : ''}></label>
+          <label id="f-since-wrap" hidden>New amount from <select id="f-since">${monthOpts(cur)}</select></label></div>
+        <div class="r"><label>Starts <select id="f-from">${monthOpts(v.from)}</select></label><label>Ends <select id="f-to"><option value="">ongoing</option>${monthOpts(v.to || null)}</select></label></div>${buttons(r ? 'Save' : 'Add', !!r)}</div>`;
     }
     const it = D.items.find(i => i.id === k), list = it ? projItems(projKey(it)).sort((a, b) => a.month < b.month ? -1 : a.month > b.month ? 1 : 0) : [];
     return `<div class="inc-form">
@@ -304,7 +313,14 @@
     });
     on('[data-cancel]', () => { edit = null; render(); });
     on('[data-submit]', () => submit(edit));
+    const amtIn = body.querySelector('#f-amt[data-was]');
+    if (amtIn) amtIn.oninput = () => { body.querySelector('#f-since-wrap').hidden = +amtIn.value === +amtIn.dataset.was; };
     on('[data-delete]', () => {
+      if (edit.startsWith('rec:')) {
+        const r = D.recurring.find(x => 'rec:' + x.id === edit);
+        if (!confirm(`Delete ${r.name} from every month, including past ones? To keep the history, cancel and set an end month instead.`)) return;
+        D.recurring = D.recurring.filter(x => x !== r); edit = null; save(); render(); return;
+      }
       const it = D.items.find(i => i.id === edit), list = projItems(projKey(it));
       if (!confirm(`Delete ${cutName(it.name)[0]}${list.length > 1 ? ` and all ${list.length} payments` : ''}?`)) return;
       D.items = D.items.filter(i => !list.includes(i)); edit = null; save(); render();
@@ -323,10 +339,20 @@
       if ($('#s-tax').value !== '') S.taxRate = +$('#s-tax').value / 100;
     } else if (k === 'sub') {
       D.subDays[cur] = Math.max(0, +$('#f-days').value || 0);
-    } else if (k.startsWith('rec:')) {
-      const r = D.recurring.find(x => 'rec:' + x.id === k), to = $('#f-to').value;
-      if (to && to < $('#f-from').value) return err('The end month is before the start month.');
-      r.amount = +$('#f-amt').value || 0; r.from = $('#f-from').value; r.to = to || undefined;
+    } else if (k === 'retainer' || k.startsWith('rec:')) {
+      const old = D.recurring.find(x => 'rec:' + x.id === k), r = old || { id: uid() };
+      const name = $('#f-name').value.trim(), amt = +$('#f-amt').value, from = $('#f-from').value, to = $('#f-to').value;
+      if (!name) return err('Add a name first.');
+      if (!(amt > 0)) return err('Enter a monthly amount.');
+      if (to && to < from) return err('The end month is before the start month.');
+      if (!old) { r.amount = amt; D.recurring.push(r); }
+      else if (amt !== rateFor(r, cur)) {
+        // New amount applies from the chosen month on; earlier months keep the old one.
+        const since = $('#f-since').value;
+        if (since <= from) { r.amount = amt; r.rates = []; }
+        else r.rates = (r.rates || []).filter(x => x.from < since).concat({ from: since, amount: amt });
+      }
+      Object.assign(r, { name, note: $('#f-note').value.trim(), from, to: to || undefined, freelance: $('#f-free').checked });
     } else {
       const name = $('#f-name').value.trim(), freelance = $('#f-free').checked;
       const pays = [...body.querySelectorAll('.pay')].map(r => ({ id: r.dataset.id, label: r.querySelector('.p-label').value.trim(), amount: +r.querySelector('.p-amt').value, month: r.querySelector('.p-month').value, status: r.querySelector('.p-status').value }));
