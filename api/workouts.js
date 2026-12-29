@@ -8,17 +8,17 @@
 // but the done flags reset.
 
 const KEY = 'dailybrief_workouts';
-const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']; // weeks start Sunday
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']; // weeks start Monday
 const DEFAULT_PROGRAM = ['Upper Lift', 'Lower Lift', 'Long Run', 'Yoga', 'Zone 2'];
 
-// Sunday the current week started, in America/New_York, as YYYY-MM-DD
+// Monday the current week started, in America/New_York, as YYYY-MM-DD
 function currentWeek() {
   const parts = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'America/New_York',
     year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short'
   }).formatToParts(new Date());
   const get = t => parts.find(p => p.type === t).value;
-  const wd = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(get('weekday'));
+  const wd = DAYS.indexOf(get('weekday')); // days since Monday
   const d = new Date(`${get('year')}-${get('month')}-${get('day')}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() - wd);
   return d.toISOString().slice(0, 10);
@@ -46,7 +46,7 @@ function normalize(obj, week) {
     // The UI surfaces those as "(removed)" so they stay visible and fixable —
     // silently blanking them was making assignments disappear.
     days: DAYS.map((day, i) => {
-      // Match by day name so older Mon-first data lands on the right day
+      // Match by day name so older Sun-first data lands on the right day
       const row = incoming.find(r => r && r.day === day) || incoming[i] || {};
       const w = typeof row.w === 'string' ? row.w.trim().slice(0, 32) : '';
       return { day, w, done: w && w !== 'Rest' ? !!row.done : false };
@@ -111,7 +111,7 @@ export default async function handler(req, res) {
   if (req.method === 'GET') {
     if (req.query && req.query.selftest) {
       const probe = normalize(
-        { program: ['SELFTEST ' + Date.now()], days: [{ day: 'Sun', w: '', done: false }] },
+        { program: ['SELFTEST ' + Date.now()], days: [{ day: 'Mon', w: '', done: false }] },
         week
       );
       const wrote = await kvSet(url, token, probe);
@@ -144,7 +144,14 @@ export default async function handler(req, res) {
 
     const data = normalize(got.value, week);
     // New week -> keep the schedule, clear the checkmarks
-    if (got.value.week !== week) data.days.forEach(d => { d.done = false; });
+    if (got.value.week !== week) {
+      // Weeks used to start Sunday. A week saved under the day before this Monday is
+      // this same week, so keep its checkmarks (except Sunday's, now last week).
+      const sun = new Date(week + 'T12:00:00Z');
+      sun.setUTCDate(sun.getUTCDate() - 1);
+      const sameWeek = got.value.week === sun.toISOString().slice(0, 10);
+      data.days.forEach(d => { if (!sameWeek || d.day === 'Sun') d.done = false; });
+    }
     return res.status(200).json(data);
   }
 
