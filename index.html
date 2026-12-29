@@ -624,7 +624,7 @@ async function removeShopItem(i) {
   await saveShopLists();
 }
 // ── THIS WEEK'S MEALS ─────────────────────────────────
-const MEAL_DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat']; // weeks start Sunday (planning day)
+const MEAL_DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun']; // meals + workouts weeks start Monday
 const COOKS=[
   {id:'',     label:'Who?', color:'var(--if)'},
   {id:'alex', label:'Alex', color:'var(--cook-alex)'},
@@ -634,21 +634,21 @@ const COOKS=[
 ];
 function blankMeals(){return MEAL_DAYS.map(d=>({day:d,meal:'',cook:'',url:''}));}
 let MEALS=blankMeals();
-// Sunday the current week started, as YYYY-MM-DD
+// Sunday the current week started, as YYYY-MM-DD (This Week checklist; the server sets its own Monday week for meals + workouts)
 function weekKey(){
   const d=new Date();
   d.setHours(0,0,0,0);
   d.setDate(d.getDate()-d.getDay());
   return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 }
-function todayMealIdx(){return new Date().getDay();}
+function todayMealIdx(){return (new Date().getDay()+6)%7;} // 0 = Monday
 function cookMeta(id){return COOKS.find(c=>c.id===(id||''))||COOKS[0];}
 async function loadMeals(){
   try{
     const r=await fetch('/api/meals');
     const d=await r.json();
     if(d&&Array.isArray(d.meals)&&d.meals.length===7){
-      // Match rows by day name so older Mon-first data lands on the right day
+      // Match rows by day name so older Sun-first data lands on the right day
       MEALS=MEAL_DAYS.map((day,i)=>d.meals.find(m=>m.day===day)||d.meals[i]); // carry over between weeks; use Clear to wipe
     }
   }catch(e){}
@@ -855,7 +855,7 @@ function setFmTab(t){
   document.querySelectorAll('.fm-pane,.fm-only').forEach(p=>p.classList.toggle('on',p.dataset.fm===t));
 }
 // ── THIS WEEK'S WORKOUTS ──────────────────────────────
-const WK_DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const WK_DAYS=MEAL_DAYS;
 // Shared tag palette: 9 clearly different hues, handed out in order (no repeats until the 10th item).
 const TAG_PALETTE=['#5F6F4A','#4F6FA0','#B0583A','#A07A2C','#7A5C8A','#2F7F86','#B5546E','#7C8F2E','#5A5F9C'];
 const WK_COLORS=TAG_PALETTE;
